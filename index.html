@@ -261,6 +261,10 @@ body{margin:0;background:transparent;-webkit-text-size-adjust:100%;-webkit-tap-h
   .hs-hero .hs-ctas .hs-resume-m{display:inline-flex;align-items:center;flex:1 1 100%;order:1;height:48px}
   .hs-hero .hs-qlink,.hs-hero .hs-lede-more{display:none}
 }
+/* on a wide screen the welcome card stands to the right, so it covers nobody by the fire */
+@media (min-width:761px){
+  .hs-cap.hs-welcome{left:auto;right:clamp(90px,8vw,150px)}
+}
 @media (pointer:coarse){.hs-btn{min-height:44px}.hs-link{padding:6px 0;display:inline-block}}
 </style>
 </helmet>
@@ -296,10 +300,10 @@ body{margin:0;background:transparent;-webkit-text-size-adjust:100%;-webkit-tap-h
           </div>
         </div>
 
-        <!-- Welcome: shown at the hearth, where the portrait hangs -->
+        <!-- Welcome: shown at the hearth -->
         <div id="hs-welcome" class="hs-cap hs-welcome" aria-live="polite">
-          <span class="hs-serif hs-captitle" style="font-size:30px;line-height:1.05;color:#292925;font-weight:500">Welcome in</span>
-          <p class="hs-sans hs-capline" style="margin:12px 0 0;font-size:15px;line-height:1.5;color:#3A372F">That is me above the fire, with a few friends. Make yourself at home, then scroll on: the first door, by the staircase, is About.</p>
+          <span class="hs-serif hs-captitle" style="font-size:30px;line-height:1.05;color:#292925;font-weight:500">Hey, I'm Joseph</span>
+          <p class="hs-sans hs-capline" style="margin:12px 0 0;font-size:15px;line-height:1.5;color:#3A372F">Come in and get comfortable. Then scroll on: the first door, by the staircase, is About.</p>
           <div class="hs-capbtn" style="margin-top:18px"><button type="button" class="hs-btn" onClick="{{ toFirst }}" tabindex="-1"><span>To the first door</span><span aria-hidden="true">↓</span></button></div>
         </div>
 

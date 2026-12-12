@@ -1,4 +1,4 @@
-/* The hall: a fireplace on the oak wall with a living fire, a framed portrait above it, a rug, and five people
+/* The hall: a fireplace on the oak wall with a living fire, a painting above it and a snapshot on the mantel, a rug, and five people
    gathered in the corner to its right, out of the way of the path. Furniture is baked into the shared mesh; the fire,
    the sparks and the people are three small extra draws. */
 import * as THREE from '../vendor/three.module.min.js';
@@ -46,10 +46,7 @@ export function buildHall(scene, B, H, kernel) {
   sl(-80, -50, 0, 122, 30, 37, stone); sl(50, 80, 0, 122, 30, 37, stone); sl(-80, 80, 98, 122, 30, 37, stone, 'itbtlr');
   sl(-108, 108, 122, 134, 0, 64, oak, 'itblr'); sl(-108, 108, 134, 135, 0, 64, L('#86603F'), 't');
   sl(-112, 112, 0, 7, 30, 96, L('#C6B99C'), 'itlr');
-  /* things on the mantel: two candlesticks, a clock, books, a vase */
-  const brass = L('#C9A862', 0.03), wax = L('#EEE4C6', 0.03), flame = () => [255, 238, 170];
-  [-82, 82].forEach((l) => { sl(l - 4, l + 4, 135, 160, 42, 50, brass); sl(l - 3, l + 3, 160, 186, 43, 49, wax); sl(l - 1.5, l + 1.5, 186, 196, 44, 48, flame); });
-  sl(-26, -4, 135, 186, 40, 54, L('#3A2418')); sl(-23, -7, 148, 176, 54, 54.6, L('#F2EBD6', 0.02), 'i');
+  /* things on the mantel: books and a vase, with room between them for the snapshot */
   sl(-62, -34, 135, 142, 40, 58, L('#6B2A22')); sl(-60, -36, 142, 148, 41, 57, L('#2F4A3A'));
   sl(40, 58, 135, 172, 42, 56, L('#9DB3C9', 0.04));
   /* rug in front of the fire, and the seats */
@@ -77,36 +74,56 @@ export function buildHall(scene, B, H, kernel) {
   };
   sofa(-384, -30, '#6B2A22', '#8A3B2E', '#A8503C'); sofa(30, 340, '#355744', '#4E7560', '#6A9078');
 
-  /* ---- the portrait over the mantel: one canvas, frame + photo + name plate ---- */
-  const FW_ = 896, FH_ = 1216, cv = document.createElement('canvas'); cv.width = FW_; cv.height = FH_;
-  const cx = cv.getContext('2d');
-  const photo = new Image(); photo.src = './assets/people/joseph.webp';
+  /* ---- over the mantel: a painting of the tower at dusk; on the shelf: a snapshot of me ---- */
+  const paint = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4; tex.minFilter = THREE.LinearMipmapLinearFilter; return { g2: c.getContext('2d'), tex }; };
+  /* a flat picture facing into the room, its middle at (lat, y, d) */
+  const hang = (tex, w, h, lat, y, d) => {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, color: 0xffe9cf }));
+    const right = new THREE.Vector3(-cosz(AZ), 0, sinz(AZ)), z = new THREE.Vector3(-sinz(AZ), 0, -cosz(AZ)), m = new THREE.Matrix4().makeBasis(right, new THREE.Vector3(0, 1, 0), z);
+    m.setPosition(...hf(lat, y, d)); mesh.matrixAutoUpdate = false; mesh.matrix.copy(m); mesh.matrixWorld.copy(m); scene.add(mesh);
+    return mesh;
+  };
+  const gilt = (cx, w, h) => { const g = cx.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#E9CF8E'); g.addColorStop(0.45, '#B28F4E'); g.addColorStop(1, '#7A5A22'); return g; };
+
+  const PW = 1024, PH = 700, art = paint(PW, PH);
+  {
+    const cx = art.g2;
+    cx.fillStyle = gilt(cx, PW, PH); cx.fillRect(0, 0, PW, PH);
+    cx.fillStyle = 'rgba(0,0,0,.28)'; cx.fillRect(26, 26, PW - 52, PH - 52);
+    cx.save(); cx.beginPath(); cx.rect(40, 40, PW - 80, PH - 80); cx.clip();
+    const sky = cx.createLinearGradient(0, 40, 0, 500); sky.addColorStop(0, '#141A3C'); sky.addColorStop(0.55, '#4A3D6B'); sky.addColorStop(0.82, '#B4627A'); sky.addColorStop(1, '#F0B070');
+    cx.fillStyle = sky; cx.fillRect(40, 40, PW - 80, PH - 80);
+    cx.fillStyle = 'rgba(255,244,214,.85)'; [[130, 100], [245, 170], [340, 88], [455, 140], [720, 105], [880, 190], [930, 95], [180, 240]].forEach(([x, y]) => cx.fillRect(x, y, 4, 4));
+    cx.fillStyle = '#F6E8C4'; cx.beginPath(); cx.arc(800, 160, 34, 0, Math.PI * 2); cx.fill();
+    const hill = (col, base, pts) => { cx.fillStyle = col; cx.beginPath(); cx.moveTo(40, PH); cx.lineTo(40, base); pts.forEach(([x1, y1, x, y]) => cx.quadraticCurveTo(x1, y1, x, y)); cx.lineTo(PW - 40, PH); cx.closePath(); cx.fill(); };
+    hill('#3B3658', 500, [[190, 400, 380, 480], [560, 560, 700, 470], [860, 380, 984, 450]]);
+    /* the tower, on the near side of the far hills */
+    cx.fillStyle = '#1C1A2E'; cx.fillRect(440, 210, 120, 370);
+    cx.beginPath(); cx.moveTo(426, 214); cx.lineTo(500, 130); cx.lineTo(574, 214); cx.closePath(); cx.fill();
+    cx.fillStyle = '#FFD27A'; for (let row = 0; row < 6; row++) for (let col = 0; col < 2; col++) cx.fillRect(465 + col * 52, 245 + row * 50, 18, 28);
+    hill('#22203A', 590, [[240, 500, 470, 575], [700, 650, 984, 540]]);
+    hill('#14151F', 640, [[300, 600, 620, 650], [840, 690, 984, 625]]);
+    cx.restore();
+    cx.strokeStyle = '#6E521F'; cx.lineWidth = 4; cx.strokeRect(40, 40, PW - 80, PH - 80);
+  }
+  art.tex.needsUpdate = true;
+  const frame = hang(art.tex, 170, 116, 0, 300, 31);
+
+  const SW = 448, SH = 560, snap = paint(SW, SH), photo = new Image(); photo.src = './assets/people/joseph.webp';
   const draw = () => {
-    cx.clearRect(0, 0, FW_, FH_);
-    let g = cx.createLinearGradient(0, 0, FW_, FH_); g.addColorStop(0, '#E9CF8E'); g.addColorStop(0.45, '#B28F4E'); g.addColorStop(1, '#7A5A22');
-    cx.fillStyle = g; cx.fillRect(0, 0, FW_, FH_);
-    cx.fillStyle = 'rgba(0,0,0,.22)'; cx.fillRect(34, 34, FW_ - 68, FH_ - 68); cx.fillStyle = g; cx.fillRect(46, 46, FW_ - 92, FH_ - 92);
-    cx.fillStyle = '#EFE6D2'; cx.fillRect(70, 70, FW_ - 140, 800);
+    const cx = snap.g2;
+    const wood = cx.createLinearGradient(0, 0, SW, SH); wood.addColorStop(0, '#8A5C39'); wood.addColorStop(0.5, '#6A4128'); wood.addColorStop(1, '#3F2616');
+    cx.fillStyle = wood; cx.fillRect(0, 0, SW, SH);
+    cx.fillStyle = '#EFE6D2'; cx.fillRect(34, 34, SW - 68, SH - 68);
     if (photo.complete && photo.naturalWidth) {
-      const bx = 118, by = 118, bw = FW_ - 236, bh = 704, s = Math.max(bw / photo.naturalWidth, bh / photo.naturalHeight), w = photo.naturalWidth * s, h = photo.naturalHeight * s;
+      const bx = 54, by = 54, bw = SW - 108, bh = SH - 108, s = Math.max(bw / photo.naturalWidth, bh / photo.naturalHeight), w = photo.naturalWidth * s, h = photo.naturalHeight * s;
       cx.save(); cx.beginPath(); cx.rect(bx, by, bw, bh); cx.clip(); cx.filter = 'sepia(.18) saturate(.92) contrast(.97)'; cx.drawImage(photo, bx + (bw - w) / 2, by, w, h); cx.restore();
-      cx.strokeStyle = '#B28F4E'; cx.lineWidth = 4; cx.strokeRect(bx, by, bw, bh);
     }
-    g = cx.createLinearGradient(0, 900, 0, 1160); g.addColorStop(0, '#E6CB86'); g.addColorStop(1, '#B28F4E'); cx.fillStyle = g; cx.fillRect(100, 892, FW_ - 200, 252);
-    cx.strokeStyle = '#6E521F'; cx.lineWidth = 3; cx.strokeRect(112, 904, FW_ - 224, 228);
-    cx.textAlign = 'center'; cx.fillStyle = '#2A1F0C';
-    cx.font = '600 82px "Cormorant Garamond",Georgia,serif'; cx.fillText('Joseph Rejo Mathew', FW_ / 2, 998);
-    cx.font = '500 40px "Instrument Sans",Arial,sans-serif'; cx.fillText('Full-stack developer · AI & ML', FW_ / 2, 1058);
-    cx.font = '500 33px "Instrument Sans",Arial,sans-serif'; cx.fillStyle = '#4A3A1A'; cx.fillText('Next.js · Node.js · Flask · MongoDB', FW_ / 2, 1106);
+    snap.tex.needsUpdate = true;
   };
   draw();
-  const ftex = new THREE.CanvasTexture(cv); ftex.anisotropy = 4; ftex.minFilter = THREE.LinearMipmapLinearFilter;
-  const redraw = () => { draw(); ftex.needsUpdate = true; kernel.invalidate(); };
-  photo.onload = redraw;
-  if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('600 40px "Cormorant Garamond"'), document.fonts.load('500 30px "Instrument Sans"')]).then(redraw).catch(() => {});
-  const frame = new THREE.Mesh(new THREE.PlaneGeometry(140, 190), new THREE.MeshBasicMaterial({ map: ftex, color: 0xffe9cf }));
-  { const right = new THREE.Vector3(-cosz(AZ), 0, sinz(AZ)), z = new THREE.Vector3(-sinz(AZ), 0, -cosz(AZ)); const m = new THREE.Matrix4().makeBasis(right, new THREE.Vector3(0, 1, 0), z); m.setPosition(...hf(0, 300, 31)); frame.matrixAutoUpdate = false; frame.matrix.copy(m); frame.matrixWorld.copy(m); }
-  scene.add(frame);
+  photo.onload = () => { draw(); kernel.invalidate(); };
+  hang(snap.tex, 56, 70, 10, 170, 52);
 
   /* ---- the fire: flame, wall glow and floor glow in one shader; sparks as Points ---- */
   const U = { uT: { value: 0 } }, pos = [], uvs = [], kind = [], idx = [];
