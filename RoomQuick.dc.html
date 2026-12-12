@@ -50,6 +50,10 @@ body{margin:0}
       <h1 style="margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(48px,6vw,84px);line-height:.95;font-weight:500;letter-spacing:-.01em">Joseph<br>Rejo Mathew</h1>
       <p style="margin:20px 0 0;font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(22px,2.2vw,28px);line-height:1.25;font-weight:500;color:#6A4E1B">Full-stack developer. Founding Engineer at Lume.</p>
       <p style="margin:10px 0 0;font-size:16px;line-height:1.5;font-weight:600;color:#292925">Open to internships and full-time roles.</p>
+      <div style="margin-top:18px;display:flex;flex-wrap:wrap;gap:12px">
+        <a class="qv-btn solid" href="./assets/JOSEPH_FINAL_RESUME_2026.pdf" target="_blank" rel="noopener" download="Joseph_Rejo_Mathew_Resume.pdf" style="border-bottom:1px solid #292925"><span>Download résumé</span><span aria-hidden="true">↓</span></a>
+        <a class="qv-btn" href="mailto:joseph25rejo@gmail.com?subject=Hello%20from%20your%20portfolio"><span>Email me</span><span aria-hidden="true">→</span></a>
+      </div>
       <p style="margin:18px 0 0;font-size:16.5px;line-height:1.6;color:#3A372F;max-width:440px">I build products end to end and ship them: a hackathon-winning platform, and guest apps running at three resorts.</p>
       <p style="margin:16px 0 0;font-size:15.5px;line-height:1.55;color:#2F2D28"><strong style="font-weight:600">Core stack:</strong> Next.js, Node.js, MongoDB and Cloudflare.</p>
       <p style="margin:10px 0 0;font-size:15.5px;line-height:1.55;color:#2F2D28"><strong style="font-weight:600">Strong in:</strong> Java and SQL. <strong style="font-weight:600">Also:</strong> React, Flask, FastAPI</p>
@@ -60,13 +64,10 @@ body{margin:0}
           <li><a href="https://hatch-iota.vercel.app/" target="_blank" rel="noopener">Hatch ↗</a>, won WhiteHack 1.0</li>
           <li><a href="https://quarks-nu.vercel.app" target="_blank" rel="noopener">QuarksFinance ↗</a>, algorithmic stock trading platform</li>
         </ul>
+        <sc-if value="{{ gh }}" hint-placeholder-val="{{ false }}"><p style="margin:10px 0 0;font-size:15px;line-height:1.5;color:#3A372F"><a href="https://github.com/Joseph25Rejo" target="_blank" rel="noopener">{{ gh }}</a></p></sc-if>
       </div>
       <p style="margin:10px 0 0;font-size:15px;line-height:1.55;color:#4A463E">Bengaluru, India. B.E. in AI and ML, RV College of Engineering, CGPA 9.16.</p>
 
-      <div style="margin-top:30px;display:flex;flex-wrap:wrap;gap:12px">
-        <a class="qv-btn solid" href="./assets/JOSEPH_FINAL_RESUME_2026.pdf" target="_blank" rel="noopener" download="Joseph_Rejo_Mathew_Resume.pdf" style="border-bottom:1px solid #292925"><span>Download résumé</span><span aria-hidden="true">↓</span></a>
-        <a class="qv-btn" href="mailto:joseph25rejo@gmail.com?subject=Hello%20from%20your%20portfolio"><span>Email me</span><span aria-hidden="true">→</span></a>
-      </div>
       <p style="margin:22px 0 0;font-size:15.5px;line-height:1.9;color:#3A372F">
         <a href="https://github.com/Joseph25Rejo" target="_blank" rel="noopener">GitHub</a>
         <span aria-hidden="true" style="margin:0 10px;color:#4A463E">·</span>
@@ -161,6 +162,13 @@ body{margin:0}
 
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
 class Component extends DCLogic {
+  state = { gh: '' };
+  componentDidMount() {
+    /* a bonus line: if anything is off, the page simply has no line */
+    fetch('/api/github').then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (d && typeof d.total === 'number' && d.total > 0) this.setState({ gh: d.total.toLocaleString('en-IN') + ' GitHub contributions in the last year' });
+    }).catch(() => {});
+  }
   renderVals() {
     const mk = (name, kind, cover, arch, line, part, stack, live, repo, doc) => ({ name, kind, cover, arch, line, part, stack: stack.join(', '), live, repo, doc: doc || '', hasDoc: !!doc, hasLive: !!live, hasRepo: !!repo, both: !!live && !!repo, anyLink: !!live || !!repo || !!doc });
     const projects = [
@@ -194,7 +202,7 @@ class Component extends DCLogic {
       text: r.quick || r.short || r.summary || '',
       hasFilm: !!r.film, filmSrc: r.film ? r.film.src : '', filmCta: r.film ? (r.film.cta || r.film.label) : ''
     }));
-    return { projects, proof, groups, work };
+    return { projects, proof, groups, work, gh: this.state.gh };
   }
 }
 </script>
