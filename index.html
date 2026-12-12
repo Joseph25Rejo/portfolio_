@@ -436,6 +436,18 @@ class Component extends DCLogic {
   /* the first door the visitor reaches brings up the one tip about the floor numbers */
   doorReached(at) { if (at >= 0) window.JRM_TIP?.show(); }
 
+  /* each room is its own small file, which the runtime only asks for as the room appears: that left a blank screen
+     behind the door. Fetch them all once the page is idle and hand them over (a miss just falls back to that). */
+  preloadRooms() {
+    if (this._rooms) return this._rooms;
+    const got = window.__resourceBlobs || (window.__resourceBlobs = {});
+    const names = ['About', 'Workshop', 'Experience', 'Study', 'Library', 'Gallery', 'Contact', 'Quick'];
+    return this._rooms = Promise.all(names.map((n) => {
+      const path = './Room' + n + '.dc.html';
+      return fetch(path).then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b) got[path] = b; }).catch(() => {});
+    }));
+  }
+
   /* ---------- lifecycle ---------- */
   componentDidMount() {
     document.addEventListener('keydown', this.onKey);
@@ -455,6 +467,7 @@ class Component extends DCLogic {
     this._d0 = 3400; this._hearth = 2400; this._total = 10120; /* the rail's own numbers replace these once the house is up */
     /* the house loads straight away, except for a visitor on the quick view, who is reading: it boots when they go back */
     if (/[?&]gl=0/.test(location.search)) this.later(() => this.fallbackPoster(), 60); else if (/^#quick/.test(location.hash)) this._glDeferred = true; else this.whenIdle(() => this.initGL());
+    this.whenIdle(() => this.preloadRooms());
     this.hashOpen();
     const tick = (now) => {
       if (!this._alive) return;
