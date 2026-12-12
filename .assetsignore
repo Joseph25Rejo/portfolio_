@@ -18,3 +18,7 @@ worker.js
 node_modules
 .wrangler
 house.html
+tests
+docs
+.claude
+.superpowers

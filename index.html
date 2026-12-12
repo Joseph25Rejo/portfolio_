@@ -31,6 +31,7 @@
 <link rel="icon" href="./brand/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="./brand/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="./brand/apple-touch-icon.png">
+<script defer src="./assets/js/track.js"></script>
 <style>
 @font-face {
   font-family: 'Cormorant Garamond';
@@ -503,6 +504,7 @@ class Component extends DCLogic {
   }
   openDoor(k) {
     if (this.state.openK !== null) return;
+    window.JRM_TRACK?.send('room_open', { room: this.slugs()[k] });
     this.setHash(k);
     this.setState({ openK: k, dirOpen: false });
     const go = () => { this._anim = { from: 0, to: 1, t0: performance.now(), dur: 1300, done: () => { this._anim = { from: 1, to: 2, t0: performance.now(), dur: 750, done: () => { this.setState({ room: k, roomVis: true }); this.setBgInert(true); this.later(() => { const b = document.getElementById('hs-back'); if (b) b.focus({ preventScroll: true }); }, 60); } }; } }; };
@@ -512,6 +514,7 @@ class Component extends DCLogic {
   /* the quick view is a plain overlay: no climb, no door swing */
   openQuick() {
     if (this.state.openK !== null || this.state.room !== null) return;
+    window.JRM_TRACK?.send('quick_view_open');
     try { history.replaceState(null, '', '#quick'); } catch (e) {}
     this.setState({ room: 7, roomVis: true, dirOpen: false });
     this.setBgInert(true);
