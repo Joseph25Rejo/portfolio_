@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 await import('../assets/js/track.js');
-const { eventFor, send } = globalThis.JRM_TRACK;
+const { eventFor } = globalThis.JRM_TRACK;
 
 test('classifies the links that matter', () => {
   assert.equal(eventFor('./assets/JOSEPH_FINAL_RESUME_2026.pdf').name, 'resume_open');
@@ -19,18 +19,18 @@ test('an email click carries no address', () => {
 });
 
 test('send is silent without a key', () => {
-  let calls = 0; globalThis.fetch = () => { calls++; return Promise.reject(new Error('blocked')); };
-  send('quick_view_open');
-  assert.equal(calls, 0);
+  const r = recorder(), { api } = keyed({ key: '', ...r });
+  api.send('quick_view_open');
+  assert.equal(r.sent.length, 0);
 });
 
-/* the owner pastes the key into the file, so the keyed behaviour is checked on the source with one filled in */
-function keyed({ host = 'josephrm.pages.dev', dnt = null, fetch } = {}) {
+/* behaviour is checked on the source with a stand-in key, so nothing here depends on the real one */
+function keyed({ key = 'phc_test', host = 'josephrm.pages.dev', dnt = null, fetch } = {}) {
   const src = readFileSync(new URL('../assets/js/track.js', import.meta.url), 'utf8');
-  assert.match(src, /const KEY = '';/);
+  assert.match(src, /const KEY = '(phc_[A-Za-z0-9]+)?';/, 'only a public project token may be in the page');
   const g = {}, clicks = [];
   const document = { addEventListener: (type, fn, capture) => clicks.push({ type, fn, capture }) };
-  new Function('globalThis', 'document', 'location', 'navigator', 'fetch', src.replace("const KEY = '';", "const KEY = 'phc_test';"))(
+  new Function('globalThis', 'document', 'location', 'navigator', 'fetch', src.replace(/const KEY = '[^']*';/, `const KEY = '${key}';`))(
     g, document, { hostname: host }, { doNotTrack: dnt }, fetch);
   return { api: g.JRM_TRACK, clicks };
 }

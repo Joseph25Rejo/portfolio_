@@ -1,8 +1,8 @@
 /* Anonymous usage events, sent straight to PostHog's capture endpoint: no SDK, no cookies, nothing stored,
    and never a name, an address or anything typed into the form.
-   Events stay off until the public project key is pasted into KEY. */
+   KEY is the public project token; an empty string switches events off. */
 (function () {
-  const KEY = '';
+  const KEY = 'phc_vFcei9zhFWSDx35BiCgFH8i347AiRTNm4MvunRZPy9Yx';
   const HOST = 'https://us.i.posthog.com';
   const LIVE = ['hatch-iota.vercel.app', 'quarks-nu.vercel.app'];
   /* my own repositories, plus the team repository Hatch lives in */
