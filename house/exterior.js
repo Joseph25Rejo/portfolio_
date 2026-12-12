@@ -49,7 +49,8 @@ export function exteriorLights() {
   return { glows, lamps, bollards, at };
 }
 
-export function buildExterior(scene, B, H, ex) {
+/* a generator: the ground and the planting are the heaviest baking in the house, so it pauses as it goes */
+export function* buildExterior(scene, B, H, ex) {
   const { slab, fp } = H, az = FRONT.az;
   const ext = (alb, amt) => (p, n) => shade([alb[0] * grain(p, amt || 0.1), alb[1] * grain(p, amt || 0.1), alb[2] * grain(p, amt || 0.1)], p, n, extAmb(n));
   const wquad = (a, b, c, d, col, h, nu, nv) => B.quad(a, b, c, d, col, nu || 1, nv || 1, h);
@@ -139,6 +140,8 @@ export function buildExterior(scene, B, H, ex) {
     treeList.push({ a, r, s, kind: kind < 0.45 ? 0 : kind < 0.78 ? 1 : 2, x: r * sinz(a), z: r * cosz(a) });
   }
 
+  yield; /* plinth and porch */
+
   /* ---------- the ground: a lawn by the house that gives way, ring by ring, to fields, lakes and rolling hills out to the horizon ---------- */
   const wet = (x, z, rr) => (1 - sstep(0.28, 0.34, vn(x + 500, z - 300, 1500))) * sstep(3300, 4000, rr); /* 0..1: how much of this spot is lake */
   const th = (x, z) => { /* terrain height above the lawn: flat near the house and the front approach, hills further out, flat lakes */
@@ -169,6 +172,7 @@ export function buildExterior(scene, B, H, ex) {
     for (let ri = 0; ri < nr; ri++) for (let i = 0; i < na; i++) {
       const r0 = ra + (rb - ra) * ri / nr, r1 = ra + (rb - ra) * (ri + 1) / nr, p0 = 360 * i / na, p1 = 360 * (i + 1) / na;
       B.quad(polarPt(p0, r0, GY + 0.2), polarPt(p1, r0, GY + 0.2), polarPt(p1, r1, GY + 0.2), polarPt(p0, r1, GY + 0.2), lawn, 4, 4, UP);
+      if (i === na - 1 && ri % 2) yield;
     }
   }
   { /* the land beyond: rings that widen with distance, lifted by the terrain height; fog (3500..9000) does the atmosphere */
@@ -177,8 +181,11 @@ export function buildExterior(scene, B, H, ex) {
     for (let ri = 0; ri < NR; ri++) {
       const r0 = RIN * Math.pow(ratio, ri), r1 = r0 * ratio;
       for (let i = 0; i < NA; i++) { const p0 = 360 * i / NA, p1 = 360 * (i + 1) / NA; B.quad(P(p0, r0), P(p1, r0), P(p1, r1), P(p0, r1), lawn, 2, 2, UP); }
+      if (ri % 4 === 3) yield;
     }
   }
+
+  yield; /* ground */
 
   /* ---------- the path: dark mortar underneath, pillowy cobbles in staggered rows, kerb stones along both edges ---------- */
   const PS = R0 + 270, PE = PS + 2200;
@@ -238,6 +245,8 @@ export function buildExterior(scene, B, H, ex) {
   slab(az, 192, 220, GY + 75, GY + 93, 1188, 1212, ext(C('#8A2F27'), 0.1), 'oitlr');
   slab(az, 220, 222, GY + 86, GY + 104, 1190, 1193, ext(C('#D9B24A'), 0.05), 'oitlr');
 
+  yield; /* path and planting */
+
   /* ---------- the garden wall, gate pillars and the hedge ring ---------- */
   const GR = 1150, wallStone = ext(C('#7C766B'), 0.22), capStone = ext(C('#948D7E'), 0.14);
   [-1, 1].forEach((sd) => {
@@ -278,6 +287,8 @@ export function buildExterior(scene, B, H, ex) {
     blob(q[0], GY + rx * 0.3, q[2], rx, rx * 0.55, rx * (0.8 + rnd() * 0.3), 7, 4, ext(mix(C('#5F626C'), C('#7B7D85'), rnd()), 0.2));
   }
 
+  yield; /* wall, hedge and boulders */
+
   /* ---------- trees: round, pine and poplar, scattered beyond the hedge ---------- */
   const bark = ext(C('#3A2B1F'), 0.12);
   const leaf = (t) => ext(mix(C('#18301f'), C('#2c5a38'), t), 0.18);
@@ -311,6 +322,8 @@ export function buildExterior(scene, B, H, ex) {
       woods.push({ a, r, x, z, kind: frng() < 0.62 ? 1 : 0, s: Math.min(1.9, 1.2 + r / 5000) });
     }
     woods.forEach((w) => tree(w.a, w.r, w.kind, w.s)); }
+
+  yield; /* trees */
 
   /* lamp posts: dark iron, bright lamp head */
   ex.lamps.forEach((p) => {

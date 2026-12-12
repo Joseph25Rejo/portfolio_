@@ -476,14 +476,21 @@ class Component extends DCLogic {
     const st = document.getElementById('hs-stage');
     if (!st) return;
     import('./house/mount.js').then((m) => {
-      if (!this._alive) return;
-      const ctl = m.mountHouse(st, { reduce: this._reduce, resumeHref: './assets/JOSEPH_FINAL_RESUME_2026.pdf', onQuick: () => this.openQuick(), onDoor: (k) => this.activate(k), onLost: () => this.fallbackPoster() });
-      if (!ctl) { this.fallbackPoster(); return; }
-      this._gl = ctl; window.__houseCtl = ctl; this._d0 = ctl.doorPx(0); this._hearth = ctl.hearthPx(); this._total = ctl.total;
-      const tr = document.querySelector('.hs-track'); if (tr) tr.style.height = 'calc(100dvh + ' + ctl.total + 'px)';
-      this._camKey = null;
-      const sc = document.getElementById('hs-scroller'); if (sc && this._wantPx !== undefined) { sc.scrollTop = this._wantPx; this._px = this._tPx = this._wantPx; }
+      if (!this._alive) return null;
+      return m.mountHouse(st, { reduce: this._reduce, resumeHref: './assets/JOSEPH_FINAL_RESUME_2026.pdf', onQuick: () => this.openQuick(), onDoor: (k) => this.activate(k), onLost: () => this.fallbackPoster() }).then((ctl) => this.adoptHouse(ctl));
     }).catch((e) => { try { console.warn('The 3D house is unavailable, showing the poster', e); } catch (_) {} this.fallbackPoster(); });
+  }
+
+  /* the finished house arrives a moment later, and the visitor may have moved on in the meantime */
+  adoptHouse(ctl) {
+    if (!this._alive) { if (ctl) ctl.dispose(); return; }
+    if (!ctl) { this.fallbackPoster(); return; }
+    this._gl = ctl; window.__houseCtl = ctl; this._d0 = ctl.doorPx(0); this._hearth = ctl.hearthPx(); this._total = ctl.total;
+    const tr = document.querySelector('.hs-track'); if (tr) tr.style.height = 'calc(100dvh + ' + ctl.total + 'px)';
+    this._camKey = null;
+    if (this.state.room !== null || this.state.roomVis) ctl.setSignEnabled(false);
+    const sc = document.getElementById('hs-scroller');
+    if (sc && this._wantFloor !== undefined) { const px = this.scrollTarget(this._wantFloor); sc.scrollTop = px; this._px = this._tPx = px; this._wantFloor = undefined; }
   }
 
   /* no WebGL, or the context was lost: a still poster, with every control still working (they open the rooms directly) */
@@ -548,7 +555,7 @@ class Component extends DCLogic {
     try { h = (location.hash || '').replace('#', ''); k = this.slugs().indexOf(h); } catch (e) {}
     if (h === 'quick') { this.later(() => this.openQuick(), 400); return; }
     if (k < 0) return;
-    this.later(() => { const sc = document.getElementById('hs-scroller'), px = this.scrollTarget(k); this._wantPx = px; if (sc && !this._fb) sc.scrollTop = px; this._px = this._tPx = this._fb ? 0 : px; this._u = this.px2u(this._px); this.later(() => { if (window.JRM_ROUTE.parse(location.hash) === k) this.openDoor(k); }, 700); }, 400);
+    this.later(() => { const sc = document.getElementById('hs-scroller'), px = this.scrollTarget(k); if (!this._gl) this._wantFloor = k; if (sc && !this._fb) sc.scrollTop = px; this._px = this._tPx = this._fb ? 0 : px; this._u = this.px2u(this._px); this.later(() => { if (window.JRM_ROUTE.parse(location.hash) === k) this.openDoor(k); }, 700); }, 400);
   }
 
   /* ---------- interactions ---------- */
@@ -556,6 +563,7 @@ class Component extends DCLogic {
     const sc = document.getElementById('hs-scroller');
     if (!sc) return;
     if (this._fb) { if (then) then(); else this.openDoor(k); return; }
+    if (!this._gl) this._wantFloor = k; /* the house is not up yet: its own floor positions are not known */
     sc.scrollTo({ top: this.scrollTarget(k), behavior: this._reduce ? 'auto' : 'smooth' });
     if (then) this.later(then, 1300);
   }

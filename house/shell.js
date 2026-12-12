@@ -26,7 +26,16 @@ const wallAt = (az, y) => {
 const azOf = (p) => Math.atan2(p[0], p[2]) / D;
 const lit = (alb, o) => (p, n) => shade([alb[0], alb[1], alb[2]].map((v) => v * grain(p, 0.05)), p, n, o || INT);
 
+/* all in one go, for the harness page; the site itself takes the steps one at a time */
 export function buildShell(scene, kernel) {
+  const steps = buildShellSteps(scene, kernel);
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+}
+
+/* each `yield` is a safe place to let the page breathe */
+export function* buildShellSteps(scene, kernel) {
   const t0 = performance.now();
   /* ---------- lights, placed first so every surface bakes them in ---------- */
   const sconces = [], ex = exteriorLights();
@@ -37,6 +46,8 @@ export function buildShell(scene, kernel) {
   }
   DOORS.forEach((d) => addLight(fp(d.az, 0, d.base + 90, APO - 150), [1, 0.78, 0.48], 0.55, 420));
   addLight(fp(HEARTH.az, 0, 95, APO - 120), [1, 0.55, 0.22], 0.95, 760);
+
+  yield; /* lights */
 
   const B = new Builder();
   const ext = (alb) => (p, n) => shade([alb[0] * grain(p, 0.08), alb[1] * grain(p, 0.08), alb[2] * grain(p, 0.08)], p, n, extAmb(n));
@@ -125,9 +136,12 @@ export function buildShell(scene, kernel) {
     for (let q = 1; q <= NF; q++) slab(az, -FW / 2, FW / 2, FH * q - 9, FH * q + 9, APO + WALL, APO + WALL + 8, ext(C('#A39A87')), 'otb');
   }
 
-  const exterior = buildExterior(scene, B, { slab, fp }, ex);
+  yield; /* walls */
+  const exterior = yield* buildExterior(scene, B, { slab, fp }, ex);
+  yield; /* exterior */
   const hall = buildHall(scene, B, { slab, fp }, kernel);
   const chandelier = buildChandelier(scene, kernel);
+  yield; /* hall and chandelier */
 
   /* ---------- floors: coffee tile in polar cells ---------- */
   const tile = (ra, rb, azA, azB, y, up) => {
@@ -155,6 +169,8 @@ export function buildShell(scene, kernel) {
     B.quad(P(a0, RI, y - 30), P(a0, APO + 8, y - 30), P(a0, APO + 8, y), P(a0, RI, y), lit(C('#4A3123')), 1, 1, [-cosz(a0) * -1, 0, sinz(a0) * 1]);
     B.quad(P(a1, RI, y - 30), P(a1, APO + 8, y - 30), P(a1, APO + 8, y), P(a1, RI, y), lit(C('#4A3123')), 1, 1, [cosz(a1), 0, -sinz(a1)]);
   }
+
+  yield; /* floors */
 
   /* ---------- ceiling, ribs, skylight lantern and roof ---------- */
   { const P = (az, r) => [r * sinz(az), TOP, r * cosz(az)]; for (let i = 0; i < 40; i++) for (let j = 0; j < 3; j++) { const r0 = 400 + j * 88, r1 = r0 + 88; B.quad(P(i * 9, r0), P(i * 9 + 9, r0), P(i * 9 + 9, r1), P(i * 9, r1), lit(C('#CDBFA2')), 1, 1, DOWN); } }
@@ -222,6 +238,8 @@ export function buildShell(scene, kernel) {
     for (let i = 0; i < pos.count; i++) { const L = shade([201, 163, 90], [pos.getX(i), pos.getY(i), pos.getZ(i)], [nor.getX(i), nor.getY(i), nor.getZ(i)], INT); cc[i * 3] = L[0] / 255; cc[i * 3 + 1] = L[1] / 255; cc[i * 3 + 2] = L[2] / 255; }
     tube.setAttribute('color', new THREE.BufferAttribute(cc, 3)); }
   scene.add(new THREE.Mesh(tube, new THREE.MeshBasicMaterial({ vertexColors: true })));
+
+  yield; /* roof and stair */
 
   /* ---------- doors: one instanced leaf mesh; instance k (0..6) is room door k, instance 7 the front door ---------- */
   const LB = new Builder(), wood = (a, b) => (p, n, s) => (Math.floor(s * 18) % 2 ? a : b);
@@ -293,7 +311,7 @@ export function buildShell(scene, kernel) {
   pg.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(pu, 2)); pg.setIndex(pi);
   const plaques = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ map: atex, side: THREE.DoubleSide }));
   scene.add(plaques);
-  if (document.fonts && document.fonts.load) document.fonts.load('600 40px "Cormorant Garamond"').then(() => { drawPlaques(); atex.needsUpdate = true; if (api.onChange) api.onChange(); });
+  if (document.fonts && document.fonts.load) document.fonts.load('600 40px "Cormorant Garamond"').catch(() => {}).then(() => { drawPlaques(); atex.needsUpdate = true; if (api.onChange) api.onChange(); });
 
   const api = {
     exterior, hall, chandelier,

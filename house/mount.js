@@ -1,10 +1,11 @@
 /* The join between the page and the house. The page owns scroll, captions, the floor rail and the room overlays; this
    module owns the canvas. It exposes `render(px, dolly, openK)` and reports door hover and clicks back.
-   mountHouse() resolves to a controller, or null when WebGL is missing (the page then shows its poster). */
+   mountHouse() resolves to a controller, or null when WebGL is missing (the page then shows its poster).
+   The house is built in steps with a pause between them, so the page keeps answering while it goes up. */
 import * as THREE from '../vendor/three.module.min.js';
 import { createKernel, hasWebGL } from './kernel.js';
 import { createRail } from './rail.js';
-import { buildShell } from './shell.js';
+import { buildShellSteps } from './shell.js';
 import { buildSky } from './sky.js';
 import { buildAmbient } from './ambient.js';
 import { createSign } from './sign.js';
@@ -13,7 +14,9 @@ import { buildKeyframes, DOORS, DOOR, D, APO } from './layout.js';
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const sm = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 
-export function mountHouse(stage, opts) {
+const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+export async function mountHouse(stage, opts) {
   opts = opts || {};
   if (!hasWebGL()) return null;
   const reduce = !!opts.reduce;
@@ -21,7 +24,17 @@ export function mountHouse(stage, opts) {
   const kernel = createKernel(stage, { onLost: () => { lost = true; if (opts.onLost) opts.onLost(); } });
   kernel.reduce = reduce;
   const sky = buildSky(kernel.scene, { reduce });
-  const shell = buildShell(kernel.scene, kernel);
+  /* hidden until the finished house has been drawn once, so the poster stays up in the meantime */
+  kernel.canvas.style.opacity = '0';
+  let hidden = true, shell;
+  try {
+    const steps = buildShellSteps(kernel.scene, kernel);
+    let step;
+    do { await pause(); step = steps.next(); } while (!step.done && !lost);
+    await pause();
+    if (lost) { kernel.dispose(); return null; }
+    shell = step.value;
+  } catch (e) { kernel.dispose(); throw e; }
   shell.onChange = kernel.invalidate;
   const ambient = buildAmbient(kernel, shell.exterior, { reduce });
   const rail = createRail(buildKeyframes());
@@ -69,6 +82,7 @@ export function mountHouse(stage, opts) {
     const fa = 1.5 * sm((r.s - 1) / 0.75);
     if (fa !== state.frontAng) { state.frontAng = fa; shell.setDoorAngle(7, -fa); }
     kernel.invalidate();
+    if (hidden) { hidden = false; requestAnimationFrame(() => { canvas.style.opacity = ''; }); }
     return r;
   }
 
