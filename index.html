@@ -260,16 +260,25 @@ body{margin:0;background:transparent;-webkit-text-size-adjust:100%;-webkit-tap-h
 @media (max-width:760px){
   .hs-hero .hs-ctas .hs-resume-m{display:inline-flex;align-items:center;flex:1 1 100%;order:1;height:48px}
   .hs-hero .hs-qlink,.hs-hero .hs-lede-more{display:none}
+  /* the backing follows the words, not the screen height, so the name never sits on the night sky */
+  .hs-hero{background:none}
+  .hs-hero>div{position:relative;isolation:isolate}
+  .hs-hero>div::before{content:'';position:absolute;z-index:-1;pointer-events:none;left:-32px;right:-32px;top:-60px;bottom:-140px;background:linear-gradient(180deg,rgba(244,240,232,0) 0,rgba(244,240,232,.7) 68px,rgba(244,240,232,.92) 108px,rgba(244,240,232,.96) 160px)}
 }
 /* on a wide screen the welcome card stands to the right, so it covers nobody by the fire */
 @media (min-width:761px){
   .hs-cap.hs-welcome{left:auto;right:clamp(90px,8vw,150px)}
 }
+/* the skip link waits out of sight until a keyboard reaches it */
+.hs-skip{position:absolute;left:8px;top:8px;z-index:30;width:1px;height:1px;overflow:hidden;white-space:nowrap;clip-path:inset(50%)}
+.hs-skip:focus-visible{width:auto;height:auto;clip-path:none;padding:14px 18px;font:600 15px/1 'Instrument Sans','Helvetica Neue',Arial,sans-serif;color:#F4F0E8;background:#292925;text-decoration:none;outline:3px solid #B28F4E;outline-offset:2px}
 @media (pointer:coarse){.hs-btn{min-height:44px}.hs-link{padding:6px 0;display:inline-block}}
 </style>
 </helmet>
 
 <div id="hs-root" class="hs-sans hs-vh" style="position:relative;width:100%;min-height:560px;overflow:hidden;background:#120F0A;color:#292925">
+
+  <a href="#quick" class="hs-skip" onClick="{{ skipToQuick }}">Skip to Quick view</a>
 
   <div id="hs-scroller" tabindex="0" aria-label="Scroll to climb the staircase" onScroll="{{ onScroll }}" style="position:absolute;left:0;top:0;right:0;bottom:0;overflow-y:{{ scrollMode }};overscroll-behavior:contain">
     <div class="hs-track" style="position:relative">
@@ -538,8 +547,21 @@ class Component extends DCLogic {
   /* a close has finished: open whatever Back or Forward asked for meanwhile */
   settled() {
     this._closing = false;
+    const floor = this._lastFloor, opener = this._opener;
+    this.later(() => this.restoreFocus(opener, floor), 60);
     const t = this._pendingOpen; this._pendingOpen = null;
     if (t !== null && t !== undefined) this.later(() => this.show(t), 60);
+  }
+  /* what to come back to when this room or the quick view closes */
+  noteOpener(floor) { const a = document.activeElement; this._opener = a && a !== document.body ? a : null; this._lastFloor = floor; }
+  /* keyboard focus must land somewhere showing: the control that opened it, else the door caption, the floor rail or the quick view button */
+  restoreFocus(opener, floor) {
+    const rail = floor === null ? null : document.querySelector('.hs-rail [aria-label^="Go to 0' + floor + '"]');
+    for (const el of [opener, document.querySelector('.hs-cap:not(#hs-welcome) .hs-btn'), rail, document.getElementById('hs-quick-btn')]) {
+      if (!el || el.isConnected === false) continue;
+      el.focus({ preventScroll: true });
+      if (document.activeElement === el) return;
+    }
   }
   /* the page's own Back button and Escape */
   leaveRoom() {
@@ -570,16 +592,18 @@ class Component extends DCLogic {
   openDoor(k) {
     if (this.state.openK !== null) return;
     window.JRM_TRACK?.send('room_open', { room: this.slugs()[k] });
+    this.noteOpener(k);
     this.pushTarget(k);
     this.setState({ openK: k, dirOpen: false });
     const go = () => { this._anim = { from: 0, to: 1, t0: performance.now(), dur: 1300, done: () => { this._anim = { from: 1, to: 2, t0: performance.now(), dur: 750, done: () => { if (this._pendingClose) { this._pendingClose = false; this.retreat(); return; } this.setState({ room: k, roomVis: true }); this.setBgInert(true); this.later(() => { const b = document.getElementById('hs-back'); if (b) b.focus({ preventScroll: true }); }, 60); } }; } }; };
     if (this._fb) { this.setState({ room: k, roomVis: true }); this.setBgInert(true); this.later(() => { const b = document.getElementById('hs-back'); if (b) b.focus({ preventScroll: true }); }, 60); } else this.later(go, 250);
   }
-  setBgInert(on) { if (on) window.JRM_TIP?.hide(); if (this._gl) this._gl.setSignEnabled(!on);  ['hs-hero', 'hs-logo', 'hs-dir', 'hs-cap', 'hs-welcome'].forEach(c => document.querySelectorAll('#' + c + ',.' + c).forEach(el => { if (on) el.setAttribute('inert', ''); else el.removeAttribute('inert'); })); document.querySelectorAll('.hs-rail,.hs-bar').forEach(el => { if (on) el.setAttribute('inert', ''); else el.removeAttribute('inert'); }); }
+  setBgInert(on) { if (on) window.JRM_TIP?.hide(); if (this._gl) this._gl.setSignEnabled(!on);  ['hs-skip', 'hs-hero', 'hs-logo', 'hs-dir', 'hs-cap', 'hs-welcome'].forEach(c => document.querySelectorAll('#' + c + ',.' + c).forEach(el => { if (on) el.setAttribute('inert', ''); else el.removeAttribute('inert'); })); document.querySelectorAll('.hs-rail,.hs-bar').forEach(el => { if (on) el.setAttribute('inert', ''); else el.removeAttribute('inert'); }); }
   /* the quick view is a plain overlay: no climb, no door swing */
   openQuick() {
     if (this.state.openK !== null || this.state.room !== null) return;
     window.JRM_TRACK?.send('quick_view_open');
+    this.noteOpener(null);
     this.pushTarget('quick');
     this.setState({ room: 7, roomVis: true, dirOpen: false });
     this.setBgInert(true);
@@ -590,7 +614,7 @@ class Component extends DCLogic {
     this.setBgInert(false);
     this.setState({ roomVis: false });
     if (this._glDeferred) { this._glDeferred = false; this.later(() => this.initGL(), 700); }
-    this.later(() => { this.setState({ room: null }); const q = document.getElementById('hs-quick-btn'); if (q && q.offsetParent !== null) q.focus({ preventScroll: true }); this.settled(); }, 520);
+    this.later(() => { this.setState({ room: null }); this.settled(); }, 520);
   }
   closeRoom() {
     if (this._closing) return;
@@ -600,7 +624,6 @@ class Component extends DCLogic {
     if (!this.state.roomVis) { this._pendingClose = true; return; }
     this._closing = true;
     this.setBgInert(false);
-    this.later(() => { const d = document.querySelector('.hs-cap .hs-btn'); if (d && d.offsetParent !== null) d.focus({ preventScroll: true }); }, 700);
     this.setState({ roomVis: false });
     this.later(() => { this.setState({ room: null }); this.retreat(); }, 520);
   }
@@ -649,6 +672,7 @@ class Component extends DCLogic {
       roomLabel: s.room === 7 ? 'Quick view' : s.room !== null ? floors[s.room].title : 'Room',
       backLabel: s.room === 7 ? 'Back to the house' : 'Back to the landing',
       openQuick: () => this.openQuick(),
+      skipToQuick: (e) => { if (e && e.preventDefault) e.preventDefault(); this.openQuick(); },
       roomStyle: 'display:' + (roomOn || s.room !== null ? 'block' : 'none') + ';position:absolute;left:0;top:0;right:0;bottom:0;z-index:20;opacity:' + (roomOn ? 1 : 0) + ';visibility:' + (roomOn ? 'visible' : 'hidden') + ';transition:opacity .6s ease,visibility .6s;',
       r0: s.room === 0, r1: s.room === 1, r2: s.room === 2, r3: s.room === 3, r4: s.room === 4, r5: s.room === 5, r6: s.room === 6, r7: s.room === 7
     };
