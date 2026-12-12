@@ -124,6 +124,13 @@ export function* buildShellSteps(scene, kernel) {
         }
       });
     }
+    /* the ground floor's trim: a skirting board and a dado rail, broken at the doors (and their frames) and the windows */
+    [[0, 18], [128, 136]].forEach(([y0, y1]) => {
+      const run = (l0, l1) => slab(az, l0, l1, y0, y1, APO - 6, APO, lit(C('#9C7C52')), 'itblr');
+      const gap = ops.find((o) => o.y0 < y1 && o.y1 > y0);
+      if (!gap) run(-FW / 2, FW / 2);
+      else { const L = gap.l + (gap.win ? 0 : 12); run(-FW / 2, -L); run(L, FW / 2); }
+    });
     /* string courses round the outside */
     for (let q = 1; q <= NF; q++) {
       const run = (l0, l1) => slab(az, l0, l1, FH * q - 9, FH * q + 9, APO + WALL, APO + WALL + 8, ext(C('#A39A87')), 'otb');
@@ -293,7 +300,7 @@ export function* buildShellSteps(scene, kernel) {
   const body = new THREE.InstancedMesh(new THREE.BoxGeometry(14, 38, 10), new THREE.MeshBasicMaterial({ color: 0xe9cf8a }), sconces.length);
   const gc = document.createElement('canvas'); gc.width = gc.height = 64; const gx = gc.getContext('2d'), gg = gx.createRadialGradient(32, 32, 0, 32, 32, 32);
   gg.addColorStop(0, 'rgba(255,236,190,1)'); gg.addColorStop(0.3, 'rgba(255,206,130,.45)'); gg.addColorStop(1, 'rgba(255,200,120,0)'); gx.fillStyle = gg; gx.fillRect(0, 0, 64, 64);
-  const glow = new THREE.InstancedMesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gc), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffc678 }), sconces.length);
+  const glow = new THREE.InstancedMesh(new THREE.PlaneGeometry(170, 170), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gc), transparent: true, opacity: 0.67, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffc678 }), sconces.length);
   sconces.forEach((s, i) => {
     const right = new THREE.Vector3(-cosz(s.az), 0, sinz(s.az)), z = new THREE.Vector3(-sinz(s.az), 0, -cosz(s.az));
     const M = new THREE.Matrix4().makeBasis(right, new THREE.Vector3(0, 1, 0), z);
