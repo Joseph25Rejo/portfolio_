@@ -255,6 +255,12 @@ body{margin:0;background:transparent;-webkit-text-size-adjust:100%;-webkit-tap-h
   /* the still poster (no WebGL) has a portrait version for phones */
   #hs-stage{background-image:url(./assets/house-poster-m.webp) !important}
 }
+/* phones get the résumé as a full-width button and a shorter introduction */
+.hs-hero .hs-ctas .hs-resume-m{display:none}
+@media (max-width:760px){
+  .hs-hero .hs-ctas .hs-resume-m{display:inline-flex;align-items:center;flex:1 1 100%;order:1;height:48px}
+  .hs-hero .hs-qlink,.hs-hero .hs-lede-more{display:none}
+}
 @media (pointer:coarse){.hs-btn{min-height:44px}.hs-link{padding:6px 0;display:inline-block}}
 </style>
 </helmet>
@@ -279,11 +285,12 @@ body{margin:0;background:transparent;-webkit-text-size-adjust:100%;-webkit-tap-h
           <div style="pointer-events:auto;max-width:520px">
             <p class="hs-sans hs-tag" style="margin:0 0 22px;font-size:14px;line-height:1.5;color:#4A463E;letter-spacing:.02em">Developer · Engineering student · Product builder</p>
             <h1 class="hs-name hs-serif">Joseph<br><span style="padding-left:.55em">Rejo Mathew</span></h1>
-            <p class="hs-sans hs-lede" style="margin:26px 0 0;font-size:17px;line-height:1.55;color:#3A372F;max-width:440px">A full-stack developer from RV College of Engineering, studying AI and machine learning in Bengaluru. I love turning good ideas into products people enjoy using, from the first sketch to the finished build. Founding engineer at Lume, building guest apps for premium Indian resorts.</p>
+            <p class="hs-sans hs-lede" style="margin:26px 0 0;font-size:17px;line-height:1.55;color:#3A372F;max-width:440px">A full-stack developer from RV College of Engineering, studying AI and machine learning in Bengaluru. <span class="hs-lede-more">I love turning good ideas into products people enjoy using, from the first sketch to the finished build.</span> Founding engineer at Lume, building guest apps for premium Indian resorts.</p>
             <p class="hs-sans" style="margin:12px 0 0;font-size:15px;line-height:1.5;color:#292925;font-weight:600">Open to internships and full-time roles.</p>
             <div class="hs-ctas" style="margin-top:34px;display:flex;align-items:center;gap:18px;flex-wrap:wrap">
               <button type="button" id="hs-quick-btn" class="hs-btn hs-btn-solid" onClick="{{ openQuick }}"><span>Quick view</span><span aria-hidden="true">→</span></button>
               <button type="button" class="hs-btn" onClick="{{ begin }}"><span>Walk the house</span><span class="hs-nudge" aria-hidden="true" style="display:inline-block;font-size:18px;line-height:1">↓</span></button>
+              <a class="hs-btn hs-resume-m" href="./assets/JOSEPH_FINAL_RESUME_2026.pdf" target="_blank" rel="noopener" download="Joseph_Rejo_Mathew_Resume.pdf" style="text-decoration:none"><span>Résumé</span><span aria-hidden="true">↓</span></a>
               <span class="hs-sans" style="font-size:13px;color:#4A463E;flex-basis:100%">A 30-second overview, or scroll to climb the house. <a class="hs-qlink" href="./assets/JOSEPH_FINAL_RESUME_2026.pdf" target="_blank" rel="noopener" download="Joseph_Rejo_Mathew_Resume.pdf" style="text-decoration:none;white-space:nowrap">Résumé (PDF)</a></span>
             </div>
           </div>
