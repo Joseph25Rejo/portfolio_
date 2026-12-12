@@ -465,8 +465,9 @@ class Component extends DCLogic {
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this._reduce = reduce;
     this._d0 = 3400; this._hearth = 2400; this._total = 10120; /* the rail's own numbers replace these once the house is up */
-    /* the house loads straight away, except for a visitor on the quick view, who is reading: it boots when they go back */
-    if (/[?&]gl=0/.test(location.search)) this.later(() => this.fallbackPoster(), 60); else if (/^#quick/.test(location.hash)) this._glDeferred = true; else this.whenIdle(() => this.initGL());
+    /* the still picture stands until somebody is there to walk the house: a shared link to a room builds it at once,
+       a visitor on the quick view is reading (it boots when they go back), and everyone else at their first move */
+    if (/[?&]gl=0/.test(location.search)) this.later(() => this.fallbackPoster(), 60); else if (/^#quick/.test(location.hash)) this._glDeferred = true; else if (window.JRM_ROUTE && window.JRM_ROUTE.parse(location.hash) !== null) this.whenIdle(() => this.initGL()); else this.waitForVisitor();
     this.whenIdle(() => this.preloadRooms());
     this.hashOpen();
     const tick = (now) => {
@@ -502,6 +503,14 @@ class Component extends DCLogic {
     if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
   }
 
+  waitForVisitor() {
+    const signs = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'keydown', 'scroll'];
+    const opts = { capture: true, passive: true };
+    const come = () => { this.stopWaiting(); this.whenIdle(() => this.initGL()); };
+    this.stopWaiting = () => { signs.forEach((t) => window.removeEventListener(t, come, opts)); this.stopWaiting = null; };
+    signs.forEach((t) => window.addEventListener(t, come, opts));
+  }
+
   initGL() {
     const st = document.getElementById('hs-stage');
     if (!st) return;
@@ -532,7 +541,7 @@ class Component extends DCLogic {
     this.setState({ fb: true, at: -1 });
   }
   onKey = (e) => { if (e.key === 'Escape' && this.state.roomVis) this.leaveRoom(); };
-  componentWillUnmount() { (this._blobs || []).forEach((u) => URL.revokeObjectURL(u)); document.removeEventListener('keydown', this.onKey); window.removeEventListener('popstate', this.onPopState); this._alive = false; cancelAnimationFrame(this._raf); if (this._cullEl && this._cullEl.parentNode) this._cullEl.parentNode.removeChild(this._cullEl); this._timers.forEach(clearTimeout); }
+  componentWillUnmount() { (this._blobs || []).forEach((u) => URL.revokeObjectURL(u)); document.removeEventListener('keydown', this.onKey); window.removeEventListener('popstate', this.onPopState); if (this.stopWaiting) this.stopWaiting(); this._alive = false; cancelAnimationFrame(this._raf); if (this._cullEl && this._cullEl.parentNode) this._cullEl.parentNode.removeChild(this._cullEl); this._timers.forEach(clearTimeout); }
   later(fn, ms) { const t = setTimeout(() => { if (this._alive) fn(); }, ms); this._timers.push(t); }
 
   /* ---------- stable section URLs ---------- */
