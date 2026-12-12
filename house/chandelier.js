@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { Builder } from './builder.js';
 import { addLight } from './light.js';
-import { D, FH, TOP, EYE } from './layout.js';
+import { D, FH, NF, TOP, EYE } from './layout.js';
 
 /* Every door is viewed across the middle of the well, so the chandelier has to fit between two stops' frames:
    small enough, and at this height, that it is out of shot at all of them on desktop and phone lenses. */
@@ -58,10 +58,9 @@ export function buildChandelier(scene, kernel) {
   const body = new THREE.Mesh(B.geometry(), new THREE.MeshBasicMaterial({ vertexColors: true }));
   body.scale.setScalar(S); body.position.y = Y; scene.add(body);
 
-  /* the chain up to the skylight lantern runs down the middle of the higher doors, so it only fades in mid-climb */
-  const chain = new THREE.Mesh(new THREE.BoxGeometry(2.2, top - Y - 120 * S, 2.2), new THREE.MeshBasicMaterial({ color: 0x4b3b21, transparent: true }));
-  chain.position.y = (top + Y + 120 * S) / 2; chain.visible = false; scene.add(chain);
-  const fade = (v) => Math.max(0, Math.min(1, v / 80));
+  /* the chain up to the skylight lantern, starting just inside the top of the column so there is no gap */
+  const chain = new THREE.Mesh(new THREE.BoxGeometry(2.2, top - Y - 105 * S, 2.2), new THREE.MeshBasicMaterial({ color: 0x4b3b21, transparent: true }));
+  chain.position.y = (top + Y + 105 * S) / 2; scene.add(chain);
 
   /* one big soft halo plus a spark on every candle, drawn in one go */
   const gc = document.createElement('canvas'); gc.width = gc.height = 64; const gx = gc.getContext('2d'), gg = gx.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -76,9 +75,11 @@ export function buildChandelier(scene, kernel) {
     /* the flames only shimmer while the chandelier is near the camera and in front of it */
     tick(now) {
       const cam = kernel.camera.position;
-      /* clear of floor 2's and floor 3's stops, and of the camera's move when door 3 opens */
-      const o = fade(cam.y - (FH * 2 + EYE + 40)) * fade(FH * 3 + EYE - 100 - cam.y);
-      if (chain.material.opacity !== o || chain.visible !== o > 0) { chain.material.opacity = o; chain.visible = o > 0; kernel.invalidate(); }
+      /* the chain runs down the middle of the doors above, so it steps out of the way only while resting at one of them;
+         the chandelier itself is out of shot there, so it never looks as if it is floating */
+      const k = Math.max(3, Math.min(NF - 1, Math.round((cam.y - EYE) / FH)));
+      const o = Math.max(0, Math.min(1, (Math.abs(cam.y - (FH * k + EYE)) - 10) / 40));
+      if (chain.material.opacity !== o) { chain.material.opacity = o; chain.visible = o > 0; kernel.invalidate(); }
       if (kernel.reduce) return false;
       if (Math.abs(cam.y - c0.y) > 900) return false;
       const dx = c0.x - cam.x, dy = c0.y - cam.y, dz = c0.z - cam.z, l = Math.hypot(dx, dy, dz) || 1, f = kernel.camera.getWorldDirection(fwd);
