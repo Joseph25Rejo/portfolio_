@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "include": [
+    "/api/*",
+    "/PRODUCT.md",
+    "/README.md",
+    "/worker.js",
+    "/wrangler.jsonc",
+    "/.assetsignore",
+    "/.gitignore",
+    "/.env*",
+    "/.dev.vars",
+    "/house.html",
+    "/house",
+    "/brand/preview.html",
+    "/brand/preview",
+    "/brand/brand.json",
+    "/assets/videos/Lume.mp4",
+    "/tests/*",
+    "/docs/*",
+    "/.claude/*",
+    "/.superpowers/*",
+    "/.impeccable/*",
+    "/Portfolio-4/*",
+    "/node_modules/*",
+    "/.wrangler/*",
+    "/.git/*",
+    "/assets/people/source/*"
+  ],
+  "exclude": []
+}
