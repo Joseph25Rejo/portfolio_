@@ -32,6 +32,7 @@
 <link rel="icon" href="./brand/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="./brand/apple-touch-icon.png">
 <script defer src="./assets/js/track.js"></script>
+<script defer src="./assets/js/route.js"></script>
 <style>
 @font-face {
   font-family: 'Cormorant Garamond';
@@ -341,7 +342,7 @@ body{margin:0;background:transparent;-webkit-text-size-adjust:100%;-webkit-tap-h
         </div>
 
         <!-- Logo: JRM in Cormorant, a gold staircase stroke beneath -->
-        <a href="#entrance" aria-label="Joseph Rejo Mathew, home" class="hs-logo"><img src="./assets/logo-mark.webp" alt="" width="281" height="160"></a>
+        <a href="#entrance" onClick="{{ home }}" aria-label="Joseph Rejo Mathew, home" class="hs-logo"><img src="./assets/logo-mark.webp" alt="" width="281" height="160"></a>
 
         <!-- Room overlay -->
         <div role="dialog" aria-modal="true" aria-label="{{ roomLabel }}" style="{{ roomStyle }}">
@@ -408,6 +409,7 @@ class Component extends DCLogic {
   /* ---------- lifecycle ---------- */
   componentDidMount() {
     document.addEventListener('keydown', this.onKey);
+    window.addEventListener('popstate', this.onPopState);
     this._alive = true;
     try {
       const gc = document.createElement('canvas'); gc.width = gc.height = 160;
@@ -479,19 +481,61 @@ class Component extends DCLogic {
     const sc = document.getElementById('hs-scroller'); if (sc) sc.scrollTop = 0;
     this.setState({ fb: true, at: -1 });
   }
-  onKey = (e) => { if (e.key === 'Escape' && this.state.roomVis) this.closeRoom(); };
-  componentWillUnmount() { (this._blobs || []).forEach((u) => URL.revokeObjectURL(u)); document.removeEventListener('keydown', this.onKey); this._alive = false; cancelAnimationFrame(this._raf); if (this._cullEl && this._cullEl.parentNode) this._cullEl.parentNode.removeChild(this._cullEl); this._timers.forEach(clearTimeout); }
+  onKey = (e) => { if (e.key === 'Escape' && this.state.roomVis) this.leaveRoom(); };
+  componentWillUnmount() { (this._blobs || []).forEach((u) => URL.revokeObjectURL(u)); document.removeEventListener('keydown', this.onKey); window.removeEventListener('popstate', this.onPopState); this._alive = false; cancelAnimationFrame(this._raf); if (this._cullEl && this._cullEl.parentNode) this._cullEl.parentNode.removeChild(this._cullEl); this._timers.forEach(clearTimeout); }
   later(fn, ms) { const t = setTimeout(() => { if (this._alive) fn(); }, ms); this._timers.push(t); }
 
   /* ---------- stable section URLs ---------- */
   slugs() { return ['entrance', 'workshop', 'experience', 'study', 'library', 'gallery', 'landing']; }
-  setHash(k) { try { history.replaceState(null, '', k === null ? location.pathname + location.search : '#' + this.slugs()[k]); } catch (e) {} }
+  /* opening from the house adds a history entry, so Back closes it; a link that already names the target adds none */
+  pushTarget(t) {
+    try { if (window.JRM_ROUTE.parse(location.hash) !== t) history.pushState({ jrm: 1 }, '', '#' + (t === 'quick' ? 'quick' : this.slugs()[t])); } catch (e) {}
+  }
+  /* what is open and staying open */
+  current() {
+    if (this._closing || this._pendingClose) return null;
+    return this.state.room === 7 ? 'quick' : this.state.openK;
+  }
+  onPopState = () => {
+    this._leaving = false; this._pendingOpen = null;
+    const target = window.JRM_ROUTE.parse(location.hash), act = window.JRM_ROUTE.onPop(this.current(), target);
+    if (act.do === 'close') this.closeRoom();
+    else if (act.do === 'switch') { this._pendingOpen = target; this.closeRoom(); }
+    else if (act.do === 'open') {
+      if (this._pendingClose && target === this.state.openK) this._pendingClose = false;
+      else if (this._closing || this._pendingClose) this._pendingOpen = target;
+      else this.show(target);
+    }
+  };
+  /* open what the address bar names, walking to the door first if need be; dropped if the address has moved on */
+  show(t) {
+    const still = () => window.JRM_ROUTE.parse(location.hash) === t;
+    if (!still()) return;
+    if (t === 'quick') this.openQuick();
+    else if (this._fb || Math.abs(this._u - t) < 0.12) this.openDoor(t);
+    else this.goTo(t, () => { if (still()) this.openDoor(t); });
+  }
+  /* a close has finished: open whatever Back or Forward asked for meanwhile */
+  settled() {
+    this._closing = false;
+    const t = this._pendingOpen; this._pendingOpen = null;
+    if (t !== null && t !== undefined) this.later(() => this.show(t), 60);
+  }
+  /* the page's own Back button and Escape */
+  leaveRoom() {
+    if (this._leaving || !this.state.roomVis) return;
+    let pushed = false;
+    try { pushed = !!(history.state && history.state.jrm); } catch (e) {}
+    if (pushed) { this._leaving = true; history.back(); return; }
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    this.closeRoom();
+  }
   hashOpen() {
     let k = -1, h = '';
     try { h = (location.hash || '').replace('#', ''); k = this.slugs().indexOf(h); } catch (e) {}
     if (h === 'quick') { this.later(() => this.openQuick(), 400); return; }
     if (k < 0) return;
-    this.later(() => { const sc = document.getElementById('hs-scroller'), px = this.scrollTarget(k); this._wantPx = px; if (sc && !this._fb) sc.scrollTop = px; this._px = this._tPx = this._fb ? 0 : px; this._u = this.px2u(this._px); this.later(() => this.openDoor(k), 700); }, 400);
+    this.later(() => { const sc = document.getElementById('hs-scroller'), px = this.scrollTarget(k); this._wantPx = px; if (sc && !this._fb) sc.scrollTop = px; this._px = this._tPx = this._fb ? 0 : px; this._u = this.px2u(this._px); this.later(() => { if (window.JRM_ROUTE.parse(location.hash) === k) this.openDoor(k); }, 700); }, 400);
   }
 
   /* ---------- interactions ---------- */
@@ -505,9 +549,9 @@ class Component extends DCLogic {
   openDoor(k) {
     if (this.state.openK !== null) return;
     window.JRM_TRACK?.send('room_open', { room: this.slugs()[k] });
-    this.setHash(k);
+    this.pushTarget(k);
     this.setState({ openK: k, dirOpen: false });
-    const go = () => { this._anim = { from: 0, to: 1, t0: performance.now(), dur: 1300, done: () => { this._anim = { from: 1, to: 2, t0: performance.now(), dur: 750, done: () => { this.setState({ room: k, roomVis: true }); this.setBgInert(true); this.later(() => { const b = document.getElementById('hs-back'); if (b) b.focus({ preventScroll: true }); }, 60); } }; } }; };
+    const go = () => { this._anim = { from: 0, to: 1, t0: performance.now(), dur: 1300, done: () => { this._anim = { from: 1, to: 2, t0: performance.now(), dur: 750, done: () => { if (this._pendingClose) { this._pendingClose = false; this.retreat(); return; } this.setState({ room: k, roomVis: true }); this.setBgInert(true); this.later(() => { const b = document.getElementById('hs-back'); if (b) b.focus({ preventScroll: true }); }, 60); } }; } }; };
     if (this._fb) { this.setState({ room: k, roomVis: true }); this.setBgInert(true); this.later(() => { const b = document.getElementById('hs-back'); if (b) b.focus({ preventScroll: true }); }, 60); } else this.later(go, 250);
   }
   setBgInert(on) { if (this._gl) this._gl.setSignEnabled(!on);  ['hs-hero', 'hs-logo', 'hs-dir', 'hs-cap', 'hs-welcome'].forEach(c => document.querySelectorAll('#' + c + ',.' + c).forEach(el => { if (on) el.setAttribute('inert', ''); else el.removeAttribute('inert'); })); document.querySelectorAll('.hs-rail,.hs-bar').forEach(el => { if (on) el.setAttribute('inert', ''); else el.removeAttribute('inert'); }); }
@@ -515,28 +559,34 @@ class Component extends DCLogic {
   openQuick() {
     if (this.state.openK !== null || this.state.room !== null) return;
     window.JRM_TRACK?.send('quick_view_open');
-    try { history.replaceState(null, '', '#quick'); } catch (e) {}
+    this.pushTarget('quick');
     this.setState({ room: 7, roomVis: true, dirOpen: false });
     this.setBgInert(true);
     this.later(() => { const rs = document.getElementById('hs-roomscroll'); if (rs) rs.scrollTop = 0; const b = document.getElementById('hs-back'); if (b) b.focus({ preventScroll: true }); }, 60);
   }
   closeQuick() {
+    this._closing = true;
     this.setBgInert(false);
-    this.setHash(null);
     this.setState({ roomVis: false });
     if (this._glDeferred) { this._glDeferred = false; this.later(() => this.initGL(), 700); }
-    this.later(() => { this.setState({ room: null }); const q = document.getElementById('hs-quick-btn'); if (q && q.offsetParent !== null) q.focus({ preventScroll: true }); }, 520);
+    this.later(() => { this.setState({ room: null }); const q = document.getElementById('hs-quick-btn'); if (q && q.offsetParent !== null) q.focus({ preventScroll: true }); this.settled(); }, 520);
   }
   closeRoom() {
+    if (this._closing) return;
     if (this.state.room === 7) { this.closeQuick(); return; }
+    if (this.state.openK === null) return;
+    /* the door is still swinging: let it finish, then walk back out without showing the room */
+    if (!this.state.roomVis) { this._pendingClose = true; return; }
+    this._closing = true;
     this.setBgInert(false);
     this.later(() => { const d = document.querySelector('.hs-cap .hs-btn'); if (d && d.offsetParent !== null) d.focus({ preventScroll: true }); }, 700);
-    this.setHash(null);
     this.setState({ roomVis: false });
-    this.later(() => {
-      this.setState({ room: null });
-      this._anim = { from: this._dolly, to: 0, t0: performance.now(), dur: 1500, done: () => this.setState({ openK: null }) };
-    }, 520);
+    this.later(() => { this.setState({ room: null }); this.retreat(); }, 520);
+  }
+  /* back out of the doorway to the landing */
+  retreat() {
+    this._closing = true;
+    this._anim = { from: this._dolly, to: 0, t0: performance.now(), dur: 1500, done: () => { this.setState({ openK: null }); this.settled(); } };
   }
   /* the floor rail and the Directory walk you there; without the 3D house they open the room straight away */
   activateFloor(k) { if (this._fb) this.openDoor(k); else this.goTo(k); }
@@ -572,7 +622,8 @@ class Component extends DCLogic {
       toFirst: () => this.goTo(0),
       toggleDir: () => this.setState({ dirOpen: !s.dirOpen }),
       dirOpen: s.dirOpen,
-      leave: () => this.closeRoom(),
+      leave: () => this.leaveRoom(),
+      home: (e) => { if (e && e.preventDefault) e.preventDefault(); const sc = document.getElementById('hs-scroller'); if (sc) sc.scrollTo({ top: 0, behavior: this._reduce ? 'auto' : 'smooth' }); },
       onScroll: () => {},
       roomLabel: s.room === 7 ? 'Quick view' : s.room !== null ? floors[s.room].title : 'Room',
       backLabel: s.room === 7 ? 'Back to the house' : 'Back to the landing',
