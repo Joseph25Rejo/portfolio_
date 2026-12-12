@@ -1,17 +1,19 @@
-/* The chandelier: three brass tiers hanging on a long chain in the middle of the stairwell, candles on every ring, glass
+/* The chandelier: three brass tiers in the middle of the stairwell, candles on every ring, glass
    drops under the lowest. One merged vertex-coloured mesh for the metalwork, one Points draw for the candle glow. */
 import * as THREE from '../vendor/three.module.min.js';
 import { Builder } from './builder.js';
 import { addLight } from './light.js';
-import { D, FH, TOP } from './layout.js';
+import { D, FH, TOP, EYE } from './layout.js';
 
-const Y = FH * 2.5 + 40; /* lowest ring: between the stops of floors 2 and 3, so no door shot is blocked */
+/* Every door is viewed across the middle of the well, so the chandelier has to fit between two stops' frames:
+   small enough, and at this height, that it is out of shot at all of them on desktop and phone lenses. */
+const Y = FH * 2 + 392, S = 0.65; /* lowest ring, and the size of the whole fitting */
 const TIERS = [[62, 0, 12], [42, 38, 8], [22, 70, 5]]; /* radius, height above the lowest ring, candle count */
 const sinz = (a) => Math.sin(a * D), cosz = (a) => Math.cos(a * D);
 
 /* registered before the shell bakes, so the stairwell walls pick up its warmth */
 export function chandelierLights() {
-  addLight([0, Y + 50, 0], [1, 0.8, 0.5], 1.15, 900);
+  addLight([0, Y + 50 * S, 0], [1, 0.8, 0.5], 1.15, 900);
 }
 
 export function buildChandelier(scene, kernel) {
@@ -29,13 +31,12 @@ export function buildChandelier(scene, kernel) {
   };
 
   const glows = [];
-  /* chain from the skylight lantern down to the hub, then the central column */
+  /* the central column; everything here is built around y = 0, then scaled and hung at Y */
   const top = TOP + 380;
-  box(0, (top + Y + 120) / 2, 0, 1.6, (top - Y - 120) / 2, 1.6, 0, DARK);
-  box(0, Y + 96, 0, 7, 14, 7, 0, BRASS); box(0, Y + 50, 0, 4, 40, 4, 0, BRASS); box(0, Y - 6, 0, 8, 8, 8, 45, BRASS);
+  box(0, 96, 0, 7, 14, 7, 0, BRASS); box(0, 50, 0, 4, 40, 4, 0, BRASS); box(0, -6, 0, 8, 8, 8, 45, BRASS);
 
   TIERS.forEach(([R, h, n]) => {
-    const y = Y + h, seg = Math.max(12, n * 2);
+    const y = h, seg = Math.max(12, n * 2);
     /* the ring: short boxes laid round a circle */
     for (let i = 0; i < seg; i++) {
       const a = (i + 0.5) * 360 / seg, len = Math.PI * R / seg * 1.08;
@@ -51,30 +52,38 @@ export function buildChandelier(scene, kernel) {
     }
   });
   /* glass drops under the lowest ring */
-  for (let i = 0; i < 24; i++) { const a = i * 15, R = TIERS[0][0]; box(R * sinz(a), Y - 6 - (i % 3) * 2, R * cosz(a), 1.2, 3.5 + (i % 3) * 2, 1.2, a, GLASS); }
-  box(0, Y - 26, 0, 2.5, 12, 2.5, 0, GLASS);
+  for (let i = 0; i < 24; i++) { const a = i * 15, R = TIERS[0][0]; box(R * sinz(a), -6 - (i % 3) * 2, R * cosz(a), 1.2, 3.5 + (i % 3) * 2, 1.2, a, GLASS); }
+  box(0, -26, 0, 2.5, 12, 2.5, 0, GLASS);
 
   const body = new THREE.Mesh(B.geometry(), new THREE.MeshBasicMaterial({ vertexColors: true }));
-  scene.add(body);
+  body.scale.setScalar(S); body.position.y = Y; scene.add(body);
+
+  /* the chain up to the skylight lantern runs down the middle of the higher doors, so it only fades in mid-climb */
+  const chain = new THREE.Mesh(new THREE.BoxGeometry(2.2, top - Y - 120 * S, 2.2), new THREE.MeshBasicMaterial({ color: 0x4b3b21, transparent: true }));
+  chain.position.y = (top + Y + 120 * S) / 2; chain.visible = false; scene.add(chain);
+  const fade = (v) => Math.max(0, Math.min(1, v / 80));
 
   /* one big soft halo plus a spark on every candle, drawn in one go */
   const gc = document.createElement('canvas'); gc.width = gc.height = 64; const gx = gc.getContext('2d'), gg = gx.createRadialGradient(32, 32, 0, 32, 32, 32);
   gg.addColorStop(0, 'rgba(255,244,210,1)'); gg.addColorStop(0.3, 'rgba(255,212,140,.45)'); gg.addColorStop(1, 'rgba(255,200,120,0)'); gx.fillStyle = gg; gx.fillRect(0, 0, 64, 64);
-  const gp = new THREE.BufferGeometry(); gp.setAttribute('position', new THREE.Float32BufferAttribute([0, Y + 40, 0, ...glows], 3));
-  const mat = new THREE.PointsMaterial({ map: new THREE.CanvasTexture(gc), size: 58, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffc678, fog: false });
-  const points = new THREE.Points(gp, mat); points.frustumCulled = false; scene.add(points);
+  const gp = new THREE.BufferGeometry(); gp.setAttribute('position', new THREE.Float32BufferAttribute([0, 40, 0, ...glows], 3));
+  const mat = new THREE.PointsMaterial({ map: new THREE.CanvasTexture(gc), size: 58 * S, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffc678, fog: false });
+  const points = new THREE.Points(gp, mat); points.frustumCulled = false; points.scale.setScalar(S); points.position.y = Y; scene.add(points);
 
-  const c0 = new THREE.Vector3(0, Y + 40, 0), fwd = new THREE.Vector3();
+  const c0 = new THREE.Vector3(0, Y + 40 * S, 0), fwd = new THREE.Vector3();
   return {
-    body, points, y: Y,
+    body, chain, points, y: Y,
     /* the flames only shimmer while the chandelier is near the camera and in front of it */
     tick(now) {
-      if (kernel.reduce) return false;
       const cam = kernel.camera.position;
+      /* clear of floor 2's and floor 3's stops, and of the camera's move when door 3 opens */
+      const o = fade(cam.y - (FH * 2 + EYE + 40)) * fade(FH * 3 + EYE - 100 - cam.y);
+      if (chain.material.opacity !== o || chain.visible !== o > 0) { chain.material.opacity = o; chain.visible = o > 0; kernel.invalidate(); }
+      if (kernel.reduce) return false;
       if (Math.abs(cam.y - c0.y) > 900) return false;
       const dx = c0.x - cam.x, dy = c0.y - cam.y, dz = c0.z - cam.z, l = Math.hypot(dx, dy, dz) || 1, f = kernel.camera.getWorldDirection(fwd);
       if ((f.x * dx + f.y * dy + f.z * dz) / l < 0.3) return false;
-      const t = now / 1000; mat.size = 58 + 5 * Math.sin(t * 7.3) + 3 * Math.sin(t * 12.9 + 1.7);
+      const t = now / 1000; mat.size = S * (58 + 5 * Math.sin(t * 7.3) + 3 * Math.sin(t * 12.9 + 1.7));
       return 2;
     }
   };
