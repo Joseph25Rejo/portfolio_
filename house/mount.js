@@ -9,9 +9,8 @@ import { buildShellSteps } from './shell.js';
 import { buildSky } from './sky.js';
 import { buildAmbient } from './ambient.js';
 import { createSign } from './sign.js';
-import { buildKeyframes, DOORS, DOOR, D, APO } from './layout.js';
+import { buildKeyframes, DOORS, DOOR, D, APO, DOOR_OPEN, DOOR_STAND, doorMotion } from './layout.js';
 
-const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const sm = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 
 const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -57,17 +56,13 @@ export async function mountHouse(stage, opts) {
     const target = openK !== null && openK !== undefined ? openK : (dolly > 0 ? state.lastK : null);
     if (dolly > 0 && target !== null) {
       state.lastK = target;
-      const d = DOORS[target], e = ease(Math.min(1, dolly)), t2 = Math.max(0, Math.min(1, dolly - 1)), e2 = 1 - Math.pow(1 - t2, 2);
-      /* 0..1: walk up to just in front of the door, square to it, level with its middle. 1..2: step through the doorway into the light */
-      tgt.set(d.center[0] - d.out[0] * 190, d.center[1] - 20, d.center[2] - d.out[2] * 190);
+      const d = DOORS[target], m = doorMotion(dolly);
+      /* the door swings away as the visitor steps up to it, square on and level with its middle; they never go through */
+      tgt.set(d.center[0] - d.out[0] * DOOR_STAND, d.center[1] - 20, d.center[2] - d.out[2] * DOOR_STAND);
       ctr.set(d.center[0], d.center[1] - 10, d.center[2]);
-      pos.lerp(tgt, e); look.lerp(ctr, e);
-      if (t2 > 0) {
-        pos.set(tgt.x + (d.center[0] + d.out[0] * 40 - tgt.x) * e2, tgt.y, tgt.z + (d.center[2] + d.out[2] * 40 - tgt.z) * e2);
-        look.set(ctr.x + d.out[0] * 300 * e2, ctr.y, ctr.z + d.out[2] * 300 * e2);
-      }
-      setAng(target, -1.26 * e);
-    } else if (state.lastK !== null) { setAng(state.lastK, state.hoverK === state.lastK ? -0.09 : 0); state.lastK = null; }
+      pos.lerp(tgt, m.walk); look.lerp(ctr, m.walk);
+      setAng(target, DOOR_OPEN * m.swing);
+    } else if (state.lastK !== null) { setAng(state.lastK, state.hoverK === state.lastK ? 0.09 : 0); state.lastK = null; }
     kernel.camera.position.copy(pos); kernel.camera.lookAt(look);
     /* on a tall phone the welcome card sits over the top of the hall: slide the view down so the painting clears it */
     const cw = canvas.clientWidth || 1, ch = canvas.clientHeight || 1;
@@ -125,7 +120,7 @@ export async function mountHouse(stage, opts) {
     if (k === state.hoverK) return;
     if (state.hoverK !== null && state.hoverK !== state.openK) setAng(state.hoverK, 0);
     state.hoverK = k;
-    if (k !== null && k !== state.openK) setAng(k, -0.09);
+    if (k !== null && k !== state.openK) setAng(k, 0.09);
     kernel.canvas.style.cursor = k !== null ? 'pointer' : '';
     if (opts.onHover) opts.onHover(k);
   };

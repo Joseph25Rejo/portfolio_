@@ -105,16 +105,8 @@ export function* buildShellSteps(scene, kernel) {
         slab(az, -L - 0.01, -L, o.y0, o.y1, APO, APO + WALL, rv, 'r');
         slab(az, L, L + 0.01, o.y0, o.y1, APO, APO + WALL, rv, 'l');
         if (o.door) {
-          /* the recess: the lit room beyond the door */
-          const R2 = 70, y0 = o.y0, y1 = o.y1, warm = (p, n, s, t) => mix(C('#A9793A'), C('#FFF4DC'), Math.max(0, 1 - Math.hypot((s - 0.5) * 1.6, (t - 0.22) * 1.1)));
-          const back = [fp(az, -L, y0, APO + R2), fp(az, L, y0, APO + R2), fp(az, L, y1, APO + R2), fp(az, -L, y1, APO + R2)];
-          B.quad(back[0], back[1], back[2], back[3], warm, 4, 6, inN(az));
-          const edge = (p, n, s, t) => mix(C('#E9DFCB'), C('#C79B55'), t);
-          [[-L, [-1, 0, 0]], [L, [1, 0, 0]]].forEach((q) => B.quad(fp(az, q[0], y0, APO), fp(az, q[0], y0, APO + R2), fp(az, q[0], y1, APO + R2), fp(az, q[0], y1, APO), edge, 1, 1, [-q[1][0] * -cosz(az) * -1, 0, -q[1][0] * sinz(az)]));
-          B.quad(fp(az, -L, y1, APO), fp(az, L, y1, APO), fp(az, L, y1, APO + R2), fp(az, -L, y1, APO + R2), (p, n, s, t) => mix(C('#D8CDB8'), C('#E9D0A2'), t), 1, 1, DOWN);
-          B.quad(fp(az, -L, y0, APO), fp(az, L, y0, APO), fp(az, L, y0, APO + R2), fp(az, -L, y0, APO + R2), (p, n, s, t) => mix(C('#E8D4AA'), C('#BF9156'), t), 2, 2, UP);
           /* architrave */
-          const ar = lit(C('#C2A57A'));
+          const ar = lit(C('#C2A57A')), y0 = o.y0, y1 = o.y1;
           slab(az, -L - 12, -L, y0, y1 + 12, APO - 8, APO, ar, 'oltr'); slab(az, L, L + 12, y0, y1 + 12, APO - 8, APO, ar, 'oltr'); slab(az, -L - 12, L + 12, y1, y1 + 12, APO - 8, APO, ar, 'oltb');
         }
         if (o.front) { const ar = lit(C('#8A6A44')); slab(az, -L - 12, -L, 0, o.y1 + 12, APO - 8, APO, ar, 'oltr'); slab(az, L, L + 12, 0, o.y1 + 12, APO - 8, APO, ar, 'oltr'); slab(az, -L - 12, L + 12, o.y1, o.y1 + 12, APO - 8, APO, ar, 'oltb'); }
@@ -133,7 +125,11 @@ export function* buildShellSteps(scene, kernel) {
       });
     }
     /* string courses round the outside */
-    for (let q = 1; q <= NF; q++) slab(az, -FW / 2, FW / 2, FH * q - 9, FH * q + 9, APO + WALL, APO + WALL + 8, ext(C('#A39A87')), 'otb');
+    for (let q = 1; q <= NF; q++) {
+      const run = (l0, l1) => slab(az, l0, l1, FH * q - 9, FH * q + 9, APO + WALL, APO + WALL + 8, ext(C('#A39A87')), 'otb');
+      if (ops.some((o) => o.door && o.y0 === FH * q)) { run(-FW / 2, -ops[0].l); run(ops[0].l, FW / 2); } /* not across a doorway's floor */
+      else run(-FW / 2, FW / 2);
+    }
   }
 
   yield; /* walls */
@@ -275,6 +271,24 @@ export function* buildShellSteps(scene, kernel) {
   });
   scene.add(leaf);
 
+  /* ---------- the lit room beyond a door: one mesh, stood behind whichever door is ajar and hidden otherwise, so it
+     can be deep enough for the leaf without poking out of the tower. It starts where the wall's reveals end. ---------- */
+  const RB = new Builder(), R0 = APO + WALL, R1 = APO + 170, H = DOOR.h;
+  const back = (p, n, s, t) => mix(C('#A9793A'), C('#FFF4DC'), Math.max(0, 1 - Math.hypot((s - 0.5) * 1.6, (t - 0.22) * 1.1)));
+  RB.quad(fp(0, -75, 0, R1), fp(0, 75, 0, R1), fp(0, 75, H, R1), fp(0, -75, H, R1), back, 4, 6, inN(0));
+  const side = (p, n, s, t) => mix(C('#E9DFCB'), C('#C79B55'), t);
+  [-75, 75].forEach((l) => RB.quad(fp(0, l, 0, R0), fp(0, l, 0, R1), fp(0, l, H, R1), fp(0, l, H, R0), side, 1, 1, [Math.sign(l), 0, 0]));
+  RB.quad(fp(0, -75, H, R0), fp(0, 75, H, R0), fp(0, 75, H, R1), fp(0, -75, H, R1), (p, n, s, t) => mix(C('#D8CDB8'), C('#E9D0A2'), t), 1, 1, DOWN);
+  RB.quad(fp(0, -75, 0, R0), fp(0, 75, 0, R0), fp(0, 75, 0, R1), fp(0, -75, 0, R1), (p, n, s, t) => mix(C('#E8D4AA'), C('#BF9156'), t), 2, 2, UP);
+  const doorway = new THREE.Mesh(RB.geometry(), shellMesh.material);
+  doorway.visible = false; scene.add(doorway);
+  let ajar = -1;
+  const setDoorway = (k, ang) => {
+    if (k >= NF) return;
+    if (ang) { ajar = k; doorway.rotation.y = DOORS[k].az * Math.PI / 180; doorway.position.y = DOORS[k].base; doorway.visible = true; }
+    else if (ajar === k) { ajar = -1; doorway.visible = false; }
+  };
+
   /* ---------- sconces: brass bodies and an additive glow each ---------- */
   const body = new THREE.InstancedMesh(new THREE.BoxGeometry(14, 38, 10), new THREE.MeshBasicMaterial({ color: 0xe9cf8a }), sconces.length);
   const gc = document.createElement('canvas'); gc.width = gc.height = 64; const gx = gc.getContext('2d'), gg = gx.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -316,12 +330,12 @@ export function* buildShellSteps(scene, kernel) {
   const api = {
     exterior, hall, chandelier,
     leafMatrix(i, out) { leaf.getMatrixAt(i, out); return out; },
-    meshes: { shell: shellMesh, treads, bal, leaf, body, glow, plaques },
+    meshes: { shell: shellMesh, treads, bal, leaf, body, glow, plaques, doorway },
     tris: B.tris + LB.tris / 1 * (NF + 1) + NT * 12 * 2,
     buildMs: performance.now() - t0,
     onChange: null,
-    /* door k (0..6, or 7 for the front door) opens by `ang` radians, away from the viewer */
-    setDoorAngle(k, ang) { setLeaf(k, ang); if (api.onChange) api.onChange(); }
+    /* door k (0..6, or 7 for the front door) turns by `ang` radians; positive swings a room door away from the stair, negative the front door into the hall */
+    setDoorAngle(k, ang) { setLeaf(k, ang); setDoorway(k, ang); if (api.onChange) api.onChange(); }
   };
   return api;
 }

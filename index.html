@@ -424,7 +424,7 @@ class Component extends DCLogic {
     const px = this._px, hero = document.getElementById('hs-hero'), wel = document.getElementById('hs-welcome');
     if (this._gl) this._gl.render(px, this._dolly, this.state.openK);
     const fl = document.getElementById('hs-flash');
-    if (fl) { const o = Math.max(0, Math.min(1, (this._dolly - 1) / 0.65)); fl.style.opacity = o.toFixed(3); fl.style.visibility = o > 0 ? 'visible' : 'hidden'; }
+    if (fl) { const o = this.flashAt(this._dolly); fl.style.opacity = o.toFixed(3); fl.style.visibility = o > 0 ? 'visible' : 'hidden'; }
     const glow = document.getElementById('hs-glow');
     if (glow) { const go = Math.max(0, Math.min(1, (this._u - 4.7) / 1.3)); glow.style.opacity = go.toFixed(3); glow.style.visibility = go > 0 ? 'visible' : 'hidden'; }
     /* the hero greets the visitor outside, and gives way as they walk up to the door */
@@ -597,14 +597,16 @@ class Component extends DCLogic {
     sc.scrollTo({ top: this.scrollTarget(k), behavior: this._reduce ? 'auto' : 'smooth' });
     if (then) this.later(then, 1300);
   }
+  /* the doorway's light comes up over the last part of the move and becomes the room */
+  flashAt(dolly) { return Math.max(0, Math.min(1, (dolly - 0.6) / 0.4)); }
   openDoor(k) {
     if (this.state.openK !== null) return;
     window.JRM_TRACK?.send('room_open', { room: this.slugs()[k] });
     this.noteOpener(k);
     this.pushTarget(k);
     this.setState({ openK: k, dirOpen: false });
-    const go = () => { this._anim = { from: 0, to: 1, t0: performance.now(), dur: 1300, done: () => { this._anim = { from: 1, to: 2, t0: performance.now(), dur: 750, done: () => { if (this._pendingClose) { this._pendingClose = false; this.retreat(); return; } this.setState({ room: k, roomVis: true }); this.setBgInert(true); this.later(() => { const b = document.getElementById('hs-back'); if (b) b.focus({ preventScroll: true }); }, 60); } }; } }; };
-    if (this._fb) { this.setState({ room: k, roomVis: true }); this.setBgInert(true); this.later(() => { const b = document.getElementById('hs-back'); if (b) b.focus({ preventScroll: true }); }, 60); } else this.later(go, 250);
+    const go = () => { this._anim = { from: 0, to: 1, t0: performance.now(), dur: 1100, done: () => { if (this._pendingClose) { this._pendingClose = false; this.retreat(); return; } this.setState({ room: k, roomVis: true }); this.setBgInert(true); this.later(() => { const b = document.getElementById('hs-back'); if (b) b.focus({ preventScroll: true }); }, 60); } }; };
+    if (this._fb) { this.setState({ room: k, roomVis: true }); this.setBgInert(true); this.later(() => { const b = document.getElementById('hs-back'); if (b) b.focus({ preventScroll: true }); }, 60); } else this.later(go, 80);
   }
   setBgInert(on) { if (on) window.JRM_TIP?.hide(); if (this._gl) this._gl.setSignEnabled(!on);  ['hs-skip', 'hs-hero', 'hs-logo', 'hs-dir', 'hs-cap', 'hs-welcome'].forEach(c => document.querySelectorAll('#' + c + ',.' + c).forEach(el => { if (on) el.setAttribute('inert', ''); else el.removeAttribute('inert'); })); document.querySelectorAll('.hs-rail,.hs-bar').forEach(el => { if (on) el.setAttribute('inert', ''); else el.removeAttribute('inert'); }); }
   /* the quick view is a plain overlay: no climb, no door swing */
@@ -638,7 +640,7 @@ class Component extends DCLogic {
   /* back out of the doorway to the landing */
   retreat() {
     this._closing = true;
-    this._anim = { from: this._dolly, to: 0, t0: performance.now(), dur: 1500, done: () => { this.setState({ openK: null }); this.settled(); } };
+    this._anim = { from: this._dolly, to: 0, t0: performance.now(), dur: 700, done: () => { this.setState({ openK: null }); this.settled(); } };
   }
   /* the floor rail and the Directory walk you there; without the 3D house they open the room straight away */
   activateFloor(k) { if (this._fb) this.openDoor(k); else this.goTo(k); }

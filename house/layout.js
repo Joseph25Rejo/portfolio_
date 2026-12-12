@@ -4,6 +4,13 @@ export const D = Math.PI / 180;
 export const RISE = 27.5, FH = 440, NS = 16, DTH = 10, RI = 250, RO = 650, APO = 655, NF = 7, TOP = 3240;
 export const DOOR = { w: 150, h: 300 };
 export const EYE = 230;
+/* opening a room door: how far the leaf swings (away from the visitor) and how far from it they stop */
+export const DOOR_OPEN = 1.26, DOOR_STAND = 340;
+/* `dolly` runs 0..1, already eased by the page: the door leads, open by 0.7, and the visitor steps up behind it */
+export function doorMotion(dolly) {
+  const walk = Math.max(0, Math.min(1, dolly)), t = Math.min(1, walk / 0.7);
+  return { walk, swing: t * t * (3 - 2 * t) };
+}
 
 export const FLOORS = [
   ['00', 'The Entrance'], ['01', 'The Workshop'], ['02', 'The Experience'], ['03', 'The Study'],

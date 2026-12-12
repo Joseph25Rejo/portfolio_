@@ -88,7 +88,9 @@ export function* buildExterior(scene, B, H, ex) {
     const a = m * 18, f = (l, y, r) => fp(a, l, y, r);
     B.quad(f(FW / 2, GY, APO + WALL + 6), f(-FW / 2, GY, APO + WALL + 6), f(-FW / 2, 0, APO + WALL + 6), f(FW / 2, 0, APO + WALL + 6), plinth, 3, 5, [sinz(a), 0, cosz(a)]);
     if (Math.abs(dAz(a)) > 20) {
-      slab(a, -FW / 2, FW / 2, -8, 0, APO + WALL + 2, APO + WALL + 14, ledge, 'otb');
+      const run = (l0, l1) => slab(a, l0, l1, -8, 0, APO + WALL + 2, APO + WALL + 14, ledge, 'otb');
+      if (a === 0) { run(-FW / 2, -75); run(75, FW / 2); } /* not across the first room door's floor */
+      else run(-FW / 2, FW / 2);
       slab(a, -FW / 2, FW / 2, GY, GY + 18, APO + WALL + 2, APO + WALL + 12, ledge, 'ot');
     }
   }
@@ -225,7 +227,10 @@ export function* buildExterior(scene, B, H, ex) {
     for (let k = 0, nb = big ? 1 : 2 + (rnd() < 0.5 ? 1 : 0); k < nb; k++) {
       const aa = a + (rnd() - 0.5) * 2.4, rr = 722 + rnd() * 34, q = polarPt(aa, rr, 0), s = big ? 1.5 : 1;
       const rx = (24 + rnd() * 16) * s;
-      blob(q[0], GY + 7 + rx * 0.7, q[2], rx, rx * (0.8 + rnd() * 0.3), rx, 8, 5, ext(greens[Math.floor(rnd() * greens.length)], 0.18));
+      const ry = rx * (0.8 + rnd() * 0.3), col = ext(greens[Math.floor(rnd() * greens.length)], 0.18);
+      /* none tall enough to come up through the floor of the doorway behind the first room door (at az 0) */
+      if (cosz(aa) > 0 && Math.abs(rr * sinz(aa)) < 75 + rx && GY + 7 + rx * 0.7 + ry > -2) continue;
+      blob(q[0], GY + 7 + rx * 0.7, q[2], rx, ry, rx, 8, 5, col);
     }
     const fc = blooms[Math.floor(rnd() * blooms.length)];
     for (let k = 0, nf = 4 + Math.floor(rnd() * 3); k < nf; k++) {
