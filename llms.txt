@@ -1,6 +1,6 @@
 # Joseph Rejo Mathew
 
-> Portfolio of Joseph Rejo Mathew: full-stack developer and AI/ML student at RV College of Engineering, Bengaluru. Founding Engineer at Lume CXM. Open to internships and full-time roles. The site is an interactive 3D house and needs JavaScript; the links below give the same content in plain form.
+> Portfolio of Joseph Rejo Mathew: full-stack developer and AI/ML student at RV College of Engineering, Bengaluru, 2027 batch. Founding Engineer (internship) at Lume CXM, June to October 2026. Open to internships and full-time roles. The site is an interactive 3D house and needs JavaScript; the links below give the same content in plain form.
 
 Core stack: Next.js, Node.js, MongoDB and Cloudflare, with strong Java and SQL.
 

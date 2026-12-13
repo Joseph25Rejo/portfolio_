@@ -16,7 +16,7 @@ Primary: recruiters and hiring managers evaluating Joseph for internships and fu
 Secondary: startup founders and prospective clients who might commission a build, and collaborators. Roles come first.
 
 ## Product Purpose
-The personal portfolio of Joseph Rejo Mathew, a full-stack developer and third-year B.E. student in Artificial Intelligence and Machine Learning at RV College of Engineering, Bengaluru. It presents his work, experience, skills, writing, achievements and contact details.
+The personal portfolio of Joseph Rejo Mathew, a full-stack developer and B.E. student (2027 batch) in Artificial Intelligence and Machine Learning at RV College of Engineering, Bengaluru. It presents his work, experience, skills, writing, achievements and contact details.
 Success, as confirmed by the owner: the résumé gets downloaded; a project gets opened (demo, repository or video); and the site is remembered for the experience of using it.
 
 ## Positioning
@@ -32,7 +32,7 @@ The owner works from Bengaluru and keeps older portfolio versions (Portfolio-1 t
 - Contact form is meant to send through EmailJS with fields name, email, optional phone and message, and sending, success and error states. In the current prototype, sending is simulated.
 - Library data is meant to come from the Medium feed and the GitHub events and contributions APIs, including private contributions. The current room holds placeholder slots.
 - Workshop projects: QuarksFinance, Hatch, ParkNGo and ORION. Cover screenshots and architecture diagrams are in `assets/projects/`.
-- Names and terms to keep: "Lume CXM" (Block 8 Solutions Pvt. Ltd.), "Founding Engineer", the room names above.
+- Names and terms to keep: "Lume CXM" (Block 8 Solutions Pvt. Ltd.), "Founding Engineer (internship)", the room names above.
 - Undecided: final framework and hosting; the Instagram handle; the publication's journal name.
 
 ## Brand Commitments
@@ -44,7 +44,7 @@ The owner works from Bengaluru and keeps older portfolio versions (Portfolio-1 t
 
 ## Evidence on Hand
 - Lume: runs in production across 3 resort properties; 30+ Figma screens converted to React; one deployment per property on Railway, guest app on Vercel; analytics on PostHog.
-- Education: RV College of Engineering, B.E. in AI and ML, Aug 2023 to present, CGPA 9.16/10.
+- Education: RV College of Engineering, B.E. in AI and ML, Aug 2023 to Jul 2027 (expected), CGPA 9.16/10.
 - Awards: Winner (first prize), WhiteHack 1.0, organized by White Devils Tech Community, held 20 to 29 July 2025, with Hatch; Finalist, Mindscape Hackathon (BNM Institute of Technology with IBM SkillsBuild, 25 and 26 July 2025); Top Five, Ctrl + Alt + Compete Hackathon (RV College of Engineering, Electronics and Telecommunication, 8 June 2025). Certificates for the last three are in `assets/CERTIFICATES/`, with upright images in `assets/awards/`.
 - Publication: "AI-Driven Pathogen Profiling in Scientific Literature using NLP", Jan 2025, DOI 10.37896/sr12.1/006.
 - Patent application: ORION ("Bidirectional Consumption-Driven Retail Inventory and Demand Intelligence System"), India, No. 202641030238, filed 13 Mar 2026, published in the Patent Office Journal issue 22/2026 on 29 May 2026. Applicant: RV College of Engineering. Inventors: Somesh Nandi, B. Sathish Babu, Chirag H, Joseph Rejo Mathew. The journal entry is `assets/CERTIFICATES/Patent_ORION.pdf` (page 3).
