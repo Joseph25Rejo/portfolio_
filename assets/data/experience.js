@@ -37,7 +37,7 @@ window.JRM_EXP = {
       end: '2026-10',
       summary: 'One of two developers, alongside the CTO, at a bootstrapped hospitality-tech startup. I built fully branded guest web apps for premium Indian resorts.',
       short: 'Fully branded guest web apps for premium Indian resorts, deployed across 3 properties.',
-      quick: 'Fully branded guest web apps for premium Indian resorts, deployed across 3 properties. I rebuilt the guest app from Figma in React and TypeScript, rebuilt the staff dashboard on Next.js (15 hubs, role-based access), moved the backend onto a private network, and documented 182 API operations. One deployment per property on Railway, the guest app on Vercel, analytics in PostHog.',
+      quick: 'One of two developers, alongside the CTO. I built fully branded guest web apps for premium Indian resorts, deployed across 3 properties. I rebuilt the guest app from Figma in React and TypeScript, rebuilt the staff dashboard on Next.js (15 hubs, role-based access), moved the backend onto a private network, and documented 182 API operations. One deployment per property on Railway, the guest app on Vercel, analytics in PostHog.',
       duties: [
         { title: 'Guest apps, end to end', body: 'Rebuilt the guest app as a token-gated React and TypeScript app from Figma, with live data and stay-phase routing, from pre-arrival through checkout.' },
         { title: 'A dashboard for staff', body: 'Built the staff dashboard on Next.js: 15 hubs, role-based access, live previews, booking verification, analytics with Excel export, and a comms hub over Resend.' },

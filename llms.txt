@@ -1,6 +1,6 @@
 # Joseph Rejo Mathew
 
-> Portfolio of Joseph Rejo Mathew: full-stack developer and AI/ML student at RV College of Engineering, Bengaluru, 2027 batch. Founding Engineer (internship) at Lume CXM, June to October 2026. Open to internships and full-time roles. The site is an interactive 3D house and needs JavaScript; the links below give the same content in plain form.
+> Portfolio of Joseph Rejo Mathew: full-stack developer and AI/ML student at RV College of Engineering, Bengaluru, 2027 batch. Founding Engineer (internship) at Lume CXM, Jun 2026 to Oct 2026. Open to internships and full-time roles. The site is an interactive 3D house and needs JavaScript; the links below give the same content in plain form.
 
 Core stack: Next.js, Node.js, MongoDB and Cloudflare, with strong Java and SQL.
 
@@ -11,9 +11,10 @@ Core stack: Next.js, Node.js, MongoDB and Cloudflare, with strong Java and SQL.
 
 ## Projects
 
-- [Hatch](https://github.com/AdityaKaushik295/Hatch): Hackathon management platform that won WhiteHack 1.0. Next.js, TypeScript, Flask, MongoDB, Firebase.
-- [QuarksFinance](https://github.com/Joseph25Rejo/QuarksFinance): Algorithmic stock trading platform with backtesting, live signals and sentiment.
-- [ParkNGo](https://github.com/Joseph25Rejo/ParknGo-appln): Smart parking with ML-driven dynamic pricing.
+- [QuarksFinance](https://github.com/Joseph25Rejo/QuarksFinance): An algorithmic stock trading platform that brings backtesting, live signals and sentiment into one place. Python, Flask, SQLite, React, Next.js, CPanel, Render, Vercel.
+- [Hatch](https://github.com/AdityaKaushik295/Hatch): Runs the whole life of a hackathon in one platform: events, teams, submissions and judging. It won WhiteHack 1.0, a national online web development hackathon, in July 2025. Next.js, TypeScript, Flask, MongoDB, Firebase Firestore, SQLite, CPanel.
+- [ParkNGo](https://github.com/Joseph25Rejo/ParknGo-appln): A smart parking platform covering booking, entry and exit, and billing, with prices that respond to demand. React Native, Node.js, Express.js, FastAPI, MongoDB Atlas, Cloudinary, RazorPay, HuggingFace, Google Maps.
+- [ORION](https://josephrm.pages.dev/assets/CERTIFICATES/Patent_ORION.pdf#page=3): A bidirectional retail intelligence system that links consumer consumption behaviour with inventory control in a closed feedback loop, through demand forecasting, depletion prediction, personalised recommendation, behavioural segmentation and anomaly detection. HTML, CSS, JavaScript, FastAPI, Kubernetes, Scikit-learn, Pandas, MongoDB.
 
 ## Profiles
 

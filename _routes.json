@@ -17,6 +17,7 @@
     "/brand/brand.json",
     "/assets/videos/Lume.mp4",
     "/tests/*",
+    "/scripts/*",
     "/docs/*",
     "/.claude/*",
     "/.superpowers/*",

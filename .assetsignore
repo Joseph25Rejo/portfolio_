@@ -19,6 +19,7 @@ node_modules
 .wrangler
 house.html
 tests
+scripts
 docs
 .claude
 .superpowers
