@@ -90,11 +90,12 @@ Core stack: ${p.coreStack}.
 ## Site
 
 - [Portfolio home](${url('')}): Interactive 3D house with rooms for experience, projects, study, writing and contact. A plain-HTML fallback is included in the page source.
+- [Projects and experience](${url('projects/')}): Plain pages, one per project, readable without JavaScript.
 - [Résumé (PDF)](${url(l.resume)}): Current résumé.
 
 ## Projects
 
-${p.projects.map((x) => `- [${x.name}](${x.repo || x.live || url(x.doc)}): ${x.line} ${x.stack.join(', ')}.`).join('\n')}
+${p.projects.map((x) => `- [${x.name}](${url(`projects/${x.slug}/`)}): ${x.line} ${x.stack.join(', ')}.`).join('\n')}
 
 ## Profiles
 
@@ -114,6 +115,134 @@ ${paths.map((path) => `  <url><loc>${url(path)}</loc></url>`).join('\n')}
 </urlset>
 `;
 
+/* ---------- the pages under /projects/ ---------- */
+const resumeLink = (p, text) => `<a href="/${p.links.resume}" download="Joseph_Rejo_Mathew_Resume.pdf">${text}</a>`;
+const sized = (x, w) => ({ src: `/projects/img/${x.slug}-${w}.webp`, w, h: Math.round((w * x.image.height) / x.image.width) });
+const cover = (x, eager) => {
+  const small = sized(x, 640), big = sized(x, 1280);
+  return `<img class="cover" src="${small.src}" srcset="${small.src} 640w, ${big.src} 1280w" sizes="(max-width:860px) calc(100vw - 40px), 820px" width="${big.w}" height="${big.h}" alt="${esc(x.name)} screenshot"${eager ? ' fetchpriority="high"' : ' loading="lazy" decoding="async"'}>`;
+};
+const items = (list) => `<ul>\n${list.map((v) => `<li>${esc(v)}</li>`).join('\n')}\n</ul>`;
+const tags = (list) => `<ul class="tags">\n${list.map((v) => `<li>${esc(v)}</li>`).join('\n')}\n</ul>`;
+const linkRow = (x) => {
+  const links = [x.live && [x.live, 'Live demo'], x.repo && [x.repo, 'Code on GitHub'], x.doc && ['/' + x.doc.replace(/^\.\//, ''), 'Patent journal entry (PDF)']].filter(Boolean);
+  return `<ul class="links">\n${links.map(([href, text]) => `<li><a href="${esc(href)}">${text}</a></li>`).join('\n')}\n</ul>`;
+};
+const crumbs = (trail) => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: trail.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: url(path) })) });
+
+function shell(p, { path, title, description, image, data, body, others }) {
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#120F0A">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${url(path)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${esc(p.name)}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${url(path)}">
+<meta property="og:image" content="${url(image)}">
+<meta name="twitter:card" content="summary_large_image">
+${data.map(ld).join('\n')}
+<link rel="preload" href="/assets/fonts/CormorantGaramond-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/InstrumentSans-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/favicon.ico" sizes="48x48">
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<link rel="stylesheet" href="/projects/projects.css">
+<script defer src="/assets/js/track.js"></script>
+</head>
+<body>
+<header><nav class="wrap" aria-label="Site"><ul>
+<li><a href="/">${esc(p.name)}</a></li>
+<li><a href="/projects/">Projects</a></li>
+<li><a href="/#workshop">3D Workshop</a></li>
+<li>${resumeLink(p, 'Résumé (PDF)')}</li>
+</ul></nav></header>
+<main class="wrap">
+${body}
+</main>
+<footer class="wrap">
+<h2>${others.heading}</h2>
+<ul class="links">
+${others.list.map((x) => `<li><a href="/projects/${x.slug}/">${esc(x.name)}</a></li>`).join('\n')}
+</ul>
+<p>${esc(`${p.name}, ${p.headline.charAt(0).toLowerCase() + p.headline.slice(1)} at ${p.education.school}, ${p.city}. ${p.gradYear} batch. ${p.availability}`)}</p>
+<ul class="links">
+<li><a href="mailto:${p.links.email}">${p.links.email}</a></li>
+<li><a href="${p.links.linkedin}">LinkedIn</a></li>
+<li><a href="${p.links.github}">GitHub</a></li>
+</ul>
+</footer>
+</body>
+</html>
+`;
+}
+
+function projectPage(p, x) {
+  const path = `projects/${x.slug}/`, image = sized(x, 1280).src;
+  const description = `${x.name}, ${x.kind.toLowerCase()}, by ${p.name}. Built with ${x.stack.slice(0, 4).join(', ')}.`;
+  return shell(p, {
+    path, title: `${x.name}: ${x.kind.toLowerCase()} | ${p.name}`, description, image,
+    data: [
+      {
+        '@context': 'https://schema.org', '@type': 'SoftwareSourceCode', name: x.name, description: x.line, url: url(path), image: url(image),
+        codeRepository: x.repo || undefined, keywords: x.stack.join(', '),
+        [x.doc ? 'contributor' : 'author']: { '@type': 'Person', name: p.name, url: url('') }
+      },
+      crumbs([['Home', ''], ['Projects', 'projects/'], [x.name, path]])
+    ],
+    others: { heading: 'Other projects', list: p.projects.filter((o) => o !== x) },
+    body: `<h1>${esc(x.name)}</h1>
+<p class="kind">${esc(x.kind)}</p>
+<p>${esc(x.line)}</p>
+${linkRow(x)}
+${cover(x, true)}
+<h2>What it does</h2>
+${items(x.features)}
+<h2>My part</h2>
+<p>${esc(x.part)}</p>
+<h2>In numbers</h2>
+${items(x.numbers)}
+<h2>Built with</h2>
+${tags(x.stack)}
+<h2>Architecture</h2>
+<a class="arch" href="/${x.arch.src}"><img src="/${x.arch.src}" width="${x.arch.width}" height="${x.arch.height}" alt="${esc(x.name)} system architecture diagram" loading="lazy" decoding="async"></a>`
+  });
+}
+
+function overview(p, roles) {
+  const job = roles[0];
+  const description = `Work by ${p.name} (RVCE ${p.gradYear} batch): ${job.company} internship, ${p.projects.map((x) => x.name).join(', ')}.`;
+  return shell(p, {
+    path: 'projects/', title: `Projects and experience | ${p.name}, ${p.roles[0].toLowerCase()}, ${p.city}`, description, image: 'assets/og-image.jpg',
+    data: [crumbs([['Home', ''], ['Projects', 'projects/']])],
+    others: { heading: 'Each project on its own page', list: p.projects },
+    body: `<h1>Projects and experience</h1>
+<p>${esc(`${p.name}. ${p.headline}, ${p.city}, ${p.gradYear} batch.`)} ${resumeLink(p, 'Download the résumé')}.</p>
+<h2>Experience</h2>
+${roles.map((r) => `<article>
+<h3>${esc(`${r.title}, ${r.company}`)}</h3>
+<p class="kind">${esc(`${org(r)}. ${when(r)}.`)}</p>
+<p>${esc(r.quick || r.short || r.summary)}</p>
+${r.stack ? tags(r.stack) : ''}
+</article>`).join('\n')}
+<h2>Projects</h2>
+${p.projects.map((x, i) => `<article>
+<h3><a href="/projects/${x.slug}/">${esc(x.name)}</a></h3>
+<p class="kind">${esc(x.kind)}</p>
+${cover(x, false)}
+<p>${esc(x.line)}</p>
+${tags(x.stack)}
+${linkRow(x)}
+</article>`).join('\n')}`
+  });
+}
+
 export function build(profile, experience) {
   const roles = experience.roles;
   let home = read('index.html').replace(/\r\n/g, '\n');
@@ -122,7 +251,9 @@ export function build(profile, experience) {
   return new Map([
     ['index.html', home],
     ['llms.txt', llms(profile, roles)],
-    ['sitemap.xml', sitemap([''])]
+    ['sitemap.xml', sitemap(['', 'projects/', ...profile.projects.map((x) => `projects/${x.slug}/`)])],
+    ['projects/index.html', overview(profile, roles)],
+    ...profile.projects.map((x) => [`projects/${x.slug}/index.html`, projectPage(profile, x)])
   ]);
 }
 
