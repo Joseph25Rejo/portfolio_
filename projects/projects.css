@@ -1,0 +1,30 @@
+/* the plain pages under /projects/: the house's fonts and colours, no script needed to read them */
+body{margin:0;background:#EFE9DD;color:#292925;font:17px/1.6 'Instrument Sans','Helvetica Neue',Arial,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px}
+h1,h2,h3{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;line-height:1.1;margin:0}
+h1{font-size:clamp(40px,8vw,68px)}
+h2{font-size:clamp(28px,4vw,38px);margin-top:48px;padding-bottom:10px;border-bottom:1px solid rgba(125,95,40,.5)}
+h3{font-size:clamp(25px,3.4vw,30px)}
+p{margin:14px 0 0}
+a{color:#292925;text-decoration-color:#7D5F28;text-underline-offset:4px}
+a:hover{color:#6A4E1B}
+a:focus-visible{outline:2px solid #6A4E1B;outline-offset:3px}
+img{display:block;max-width:100%;height:auto}
+ul{margin:14px 0 0;padding-left:20px}
+li{margin-top:6px}
+nav ul,.links,.tags{display:flex;flex-wrap:wrap;list-style:none;padding:0}
+nav li,.links li,.tags li{margin:0}
+nav ul,.links{gap:4px 24px}
+nav a,.links a{display:inline-block;padding:10px 0}
+header{border-bottom:1px solid rgba(41,41,37,.2)}
+header nav ul{margin:0}
+nav{font-size:15.5px}
+main{padding-top:32px}
+.kind{color:#4A463E;margin-top:10px}
+.cover{margin-top:28px;width:100%;box-shadow:0 14px 22px -16px rgba(41,41,37,.6),0 0 0 1px rgba(41,41,37,.14)}
+.tags{gap:8px}
+.tags li{padding:5px 12px;font-size:14.5px;background:#F4F0E8;box-shadow:inset 0 0 0 1px rgba(41,41,37,.16)}
+.arch{display:block;margin-top:18px;padding:12px;background:#F4F0E8}
+.arch img{margin:0 auto}
+article{margin-top:32px}
+footer{margin-top:64px;padding-bottom:48px;border-top:1px solid rgba(41,41,37,.2)}

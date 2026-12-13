@@ -1,0 +1,9 @@
+# Cloudflare Pages response headers. An unindented line is a path, the lines under it are its headers.
+
+# the rooms are fragments of the home page: Google must fetch them to render it, but not list them on their own
+/Room*
+  X-Robots-Tag: noindex
+
+# an old résumé, linked from nowhere
+/assets/e347ca2a9ec4bb8d9925776a0b9444c4.pdf
+  X-Robots-Tag: noindex
