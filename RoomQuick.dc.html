@@ -125,7 +125,7 @@ body{margin:0}
                   <sc-if value="{{ p.hasRepo }}" hint-placeholder-val="{{ true }}"><a href="{{ p.repo }}" target="_blank" rel="noopener">GitHub ↗</a></sc-if>
                   <sc-if value="{{ p.hasDoc }}" hint-placeholder-val="{{ false }}"><a href="{{ p.doc }}" target="_blank" rel="noopener">Patent ↗</a></sc-if>
                   <sc-if value="{{ p.anyLink }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="margin:0 10px;color:#4A463E">·</span></sc-if><a href="{{ p.arch }}" target="_blank" rel="noopener">Architecture ↗</a>
-                  
+                  <span aria-hidden="true" style="margin:0 10px;color:#4A463E">·</span><a href="{{ p.page }}">Project page</a>
                 </p>
               </div>
             </article>
@@ -170,7 +170,7 @@ class Component extends DCLogic {
     }).catch(() => {});
   }
   renderVals() {
-    const mk = (name, kind, cover, arch, line, part, stack, live, repo, doc) => ({ name, kind, cover, arch, line, part, stack: stack.join(', '), live, repo, doc: doc || '', hasDoc: !!doc, hasLive: !!live, hasRepo: !!repo, both: !!live && !!repo, anyLink: !!live || !!repo || !!doc });
+    const mk = (name, kind, cover, arch, line, part, stack, live, repo, doc) => ({ name, kind, cover, arch, line, part, stack: stack.join(', '), page: '/projects/' + name.toLowerCase() + '/', live, repo, doc: doc || '', hasDoc: !!doc, hasLive: !!live, hasRepo: !!repo, both: !!live && !!repo, anyLink: !!live || !!repo || !!doc });
     const projects = [
       mk('QuarksFinance', 'Algorithmic stock trading platform', './assets/projects/Quarks/quarks-finance-cover.webp', './assets/projects/Quarks/quarksfinance-arch.png', 'Backtesting, live signals and sentiment in one place, on real market data through the yFinance API.', 'Integrated the yFinance API with a Flask and SQLite backend and a React and Next.js frontend on Vercel. Designed modular strategy pipelines for comparative backtesting.', ['Python', 'Flask', 'SQLite', 'React', 'Next.js', 'Vercel'], 'https://quarks-nu.vercel.app', 'https://github.com/Joseph25Rejo/QuarksFinance'),
       mk('Hatch', 'Hackathon management platform', './assets/projects/hatch/hatch-cover.webp', './assets/projects/hatch/hatch-arch.png', 'Runs a hackathon from registration to judging. It won WhiteHack 1.0.', 'Delivered the full-stack platform with Flask and MongoDB across 5 workflows. The Flask APIs and admin panels cut manual coordination effort by 40%.', ['Next.js', 'TypeScript', 'Flask', 'MongoDB', 'Firebase'], 'https://hatch-iota.vercel.app/', 'https://github.com/AdityaKaushik295/Hatch'),
