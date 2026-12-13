@@ -83,3 +83,22 @@ test('the sitemap lists the home page, the overview and every project', () => {
 });
 
 test('the stylesheet the pages ask for is there', () => assert.ok(readFileSync(at('projects/projects.css'), 'utf8').length));
+
+/* LinkedIn and several chat apps do not show a WebP preview */
+test('a shared link previews with a JPEG or PNG of the stated size', () => {
+  for (const path of paths) {
+    const html = page(path), image = one(html, /<meta property="og:image" content="https:\/\/josephrm\.pages\.dev\/([^"]+)"/g);
+    assert.match(image, /\.(jpg|png)$/, path);
+    assert.ok(existsSync(at(image)), image);
+    assert.ok(Number(one(html, /<meta property="og:image:width" content="(\d+)"/g)) >= 1200, path);
+    assert.ok(Number(one(html, /<meta property="og:image:height" content="(\d+)"/g)) >= 600, path);
+  }
+});
+
+test('odd characters in a stack stay text on a project page', () => {
+  const odd = structuredClone(profile);
+  odd.projects[0].stack = ['</script><b>&"'];
+  const html = build(odd, experience).get('projects/quarksfinance/index.html');
+  assert.ok(!html.includes('</script><b>'));
+  assert.ok(ld(html).find((d) => d['@type'] === 'SoftwareSourceCode').keywords.includes('</script><b>'));
+});

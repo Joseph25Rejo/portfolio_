@@ -146,6 +146,8 @@ function shell(p, { path, title, description, image, data, body, others }) {
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${url(path)}">
 <meta property="og:image" content="${url(image)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 ${data.map(ld).join('\n')}
 <link rel="preload" href="/assets/fonts/CormorantGaramond-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -184,7 +186,7 @@ ${others.list.map((x) => `<li><a href="/projects/${x.slug}/">${esc(x.name)}</a><
 }
 
 function projectPage(p, x) {
-  const path = `projects/${x.slug}/`, image = sized(x, 1280).src;
+  const path = `projects/${x.slug}/`, image = `projects/img/${x.slug}-og.jpg`;
   const description = `${x.name}, ${x.kind.toLowerCase()}, by ${p.name}. Built with ${x.stack.slice(0, 4).join(', ')}.`;
   return shell(p, {
     path, title: `${x.name}: ${x.kind.toLowerCase()} | ${p.name}`, description, image,
